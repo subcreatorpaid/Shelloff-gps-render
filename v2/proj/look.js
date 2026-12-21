@@ -142,10 +142,28 @@ export function label(text, getP, dx, dy, t0, t1) { const el = document.createEl
   LB.appendChild(el); const ln = document.createElementNS("http://www.w3.org/2000/svg", "line"); ln.setAttribute("stroke", "#f2f2f0"); ln.setAttribute("stroke-width", "2.5"); svg.appendChild(ln);
   const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle"); dot.setAttribute("r", "6"); dot.setAttribute("fill", "#30c0d0"); dot.setAttribute("stroke", "#f2f2f0"); dot.setAttribute("stroke-width", "2"); svg.appendChild(dot);
   labels.push({ el, ln, dot, getP: typeof getP === "function" ? getP : () => getP, dx, dy, t0, t1 }); }
-function updateLabels(t) { const cam = ctx.film.camera; cam.updateMatrixWorld(true);
+/* clock-bias dial (v2.1 upgrade 3): a restrained navy/cyan dial on the right, inside the 6% safe area, clear of the left cards and the handle.
+   The needle runs from v0 to v1 (microseconds) over the shot; the same eased value shrinks the range spheres in story_tab (ob shrink). */
+const dials = [];
+export const dialK = (k) => { const u = Math.min(1, Math.max(0, (k - 0.15) / 0.7)); return u * u * (3 - 2 * u); };   // shared by the dial needle and the sphere shrink
+export function dial(t0, t1, v0, v1) { const el = document.createElement("div");
+  el.style.cssText = "position:absolute;left:1510px;top:330px;width:260px;height:300px;background:rgba(15,24,37,.95);border-top:6px solid #5bb4d6;opacity:0;box-shadow:0 10px 30px rgba(0,0,0,.35)";
+  el.innerHTML = `<svg width="260" height="210" style="position:absolute;left:0;top:14px"><circle cx="130" cy="112" r="82" fill="none" stroke="#205060" stroke-width="10"/>
+    <circle class="arc" cx="130" cy="112" r="82" fill="none" stroke="#30C0D0" stroke-width="10" stroke-linecap="butt" transform="rotate(-90 130 112)" stroke-dasharray="0 999"/>
+    <line class="nd" x1="130" y1="112" x2="130" y2="44" stroke="#F2F2F0" stroke-width="4"/><circle cx="130" cy="112" r="7" fill="#F2F2F0"/></svg>
+    <div class="v" style="position:absolute;left:0;right:0;top:214px;text-align:center;color:#F2F2F0;font:800 40px Inter,Arial,sans-serif;font-variant-numeric:tabular-nums"></div>
+    <div style="position:absolute;left:0;right:0;top:262px;text-align:center;color:#5bb4d6;font:700 17px Inter,Arial,sans-serif;letter-spacing:2.4px">CLOCK BIAS</div>`;
+  LB.appendChild(el); dials.push({ el, t0, t1, v0, v1, arc: el.querySelector(".arc"), nd: el.querySelector(".nd"), v: el.querySelector(".v") }); }
+function updateDials(t) { for (const D of dials) { const a = t < D.t0 || t > D.t1 ? 0 : Math.min(span(t, D.t0, D.t0 + 8 / FPS), 1 - span(t, D.t1 - 8 / FPS, D.t1)); D.el.style.opacity = a.toFixed(3);
+  D.el.style.transform = `translateX(${((1 - Math.min(1, span(t, D.t0, D.t0 + 8 / FPS))) * 40).toFixed(1)}px)`; if (a <= 0) continue;
+  const v = D.v0 + (D.v1 - D.v0) * dialK((t - D.t0) / (D.t1 - D.t0)), f = Math.min(1, Math.abs(v) / Math.max(Math.abs(D.v0), Math.abs(D.v1), 1e-6)), C2 = 2 * Math.PI * 82;
+  D.arc.setAttribute("stroke-dasharray", `${(f * C2 * 0.75).toFixed(1)} 999`); D.nd.setAttribute("transform", `rotate(${(f * 270).toFixed(1)} 130 112)`);
+  D.v.textContent = `${v >= 0.05 ? "+" : ""}${v.toFixed(1)} µs`; } }
+function updateLabels(t) { updateDials(t); const cam = ctx.film.camera; cam.updateMatrixWorld(true);
   for (const L of labels) { const a = t < L.t0 || t > L.t1 ? 0 : Math.min(span(t, L.t0, L.t0 + 3 / FPS), 1 - span(t, L.t1 - 3 / FPS, L.t1));
     for (const e of [L.el, L.ln, L.dot]) e.style.opacity = a.toFixed(3); if (a <= 0) continue;
     const p = L.getP().clone().project(cam), x = (p.x * 0.5 + 0.5) * 1920, y = (-p.y * 0.5 + 0.5) * 1080; let lx = x + L.dx, ly = y + L.dy;
+    if (p.z > 1 || x < 40 || x > 1880 || y < 40 || y > 1040) { for (const e of [L.el, L.ln, L.dot]) e.style.opacity = "0"; continue; }   // anchor off screen (e.g. early in a take): no pill pointing at nothing
     { const w = L.el.offsetWidth || 300, h = L.el.offsetHeight || 46;   // v2.1: keep every pill inside the 6% safe area and clear of the handle; the leader line still finds its point
       const x0 = L.dx < 0 ? lx - w : lx; const nx0 = Math.min(Math.max(x0, 116), 1804 - w); lx += nx0 - x0; ly = Math.min(Math.max(ly, 66 + h / 2), 990 - h / 2); }
     L.el.style.left = `${lx}px`; L.el.style.top = `${ly}px`; L.el.style.transform = `translate(${L.dx < 0 ? "-100%" : "0"},-50%)`;
@@ -188,7 +206,7 @@ export function run(shots, { grade = { cool: 0.02, contrast: 0.05 }, extra, sfx 
     // v2.1 pre-4K gate: camera + overlays only (no render), returns the boxes of every visible pill, card and the handle in 1920x1080 px
     probe: (t) => { setScene(t); O.update(t, dark(t)); updateLabels(t); const R = (e) => { const r = e.getBoundingClientRect(), z = e.closest(".so, #lb") ? 1 : 1; return [r.left * z, r.top * z, r.right * z, r.bottom * z]; };
       const vis = (e) => +getComputedStyle(e).opacity > 0.5 && e.getBoundingClientRect().width > 0;
-      return { pills: labels.filter((L) => vis(L.el)).map((L) => ({ text: L.el.textContent, r: R(L.el) })), cards: [...document.querySelectorAll(".so-card")].filter(vis).map((e) => ({ text: e.textContent, r: R(e) })),
+      return { pills: [...labels.filter((L) => vis(L.el)).map((L) => ({ text: L.el.textContent, r: R(L.el) })), ...dials.filter((D) => vis(D.el)).map((D) => ({ text: "clock-bias dial", r: R(D.el) }))], cards: [...document.querySelectorAll(".so-card")].filter(vis).map((e) => ({ text: e.textContent, r: R(e) })),
         handle: [...document.querySelectorAll(".so-handle")].map((e) => { const g = document.createRange(); g.selectNodeContents(e); const r = g.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })[0],
         frame: (() => { const e = document.querySelector(".so"); const r = e ? e.getBoundingClientRect() : { width: innerWidth, height: innerHeight }; return [r.width, r.height]; })() }; } };
   return GUI;

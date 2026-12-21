@@ -45,7 +45,7 @@ export function moveCam(m, a, lk, o = {}) {
     case "diagram": { const f2 = Math.max(o.fov ?? 16, fov * 0.5), nd = dist * Math.tan((fov * Math.PI) / 360) / Math.tan((f2 * Math.PI) / 360);
       p.copy(l).addScaledVector(dir, -nd * (1 - 0.015 * lk)); fov = f2; break; }
     case "hold": p.addScaledVector(dir, dist * 0.015 * lk); break;
-    case "take": { const c = spline(o.keys, easeIO5(lk)); return { p: c.p, l: c.l, fov: c.fov, focusK }; }
+    case "take": { const u = o.seg ? o.seg[0] + (o.seg[1] - o.seg[0]) * lk : lk; const c = spline(o.keys, easeIO5(u)); return { p: c.p, l: c.l, fov: c.fov, focusK }; }   // seg: this piece of a row that was split, so the take runs on unbroken
     default: { const k = 0.55 * lk + 0.45 * ease(lk); p.addScaledVector(dir, dist * 0.08 * k); }   // drift fallback
   }
   return { p, l, fov, focusK, roll: m === "diagram" ? 0 : (o.roll ?? 0) * (lk - 0.5) };   // v2.1: a diagram never rolls

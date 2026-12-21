@@ -42,23 +42,29 @@ export function dotMarker(p, { r = 0.6, acc = 4, beamH = 6 } = {}) {
 }
 
 /* a phone map screen: streets, blocks, the blue dot with its circle, a heading beam */
-export function drawMap(tex, { dot = [0, 0], acc = 4, head = null, view = [0, 0], scale = 9, route = null, key = "" } = {}) {
-  tex.paint(`${dot}|${acc}|${head}|${view}|${scale}|${key}`, (g, w, h) => {
+export function drawMap(tex, { dot = [0, 0], acc = 4, head = null, view = [0, 0], scale = 9, route = null, key = "", nosig = 0 } = {}) {
+  tex.paint(`${dot}|${acc}|${head}|${view}|${scale}|${key}|${nosig}`, (g, w, h) => {
+    const blank = key === "blank";   // a position with no map tiles behind it: the receiver did its job, the map is a different piece
     const X = (x) => w / 2 + (x - view[0]) * scale, Y = (z) => h * 0.46 + (z - view[1]) * scale;
     g.fillStyle = "#101a2a"; g.fillRect(0, 0, w, h);
+    if (blank) { g.strokeStyle = "rgba(90,110,140,.18)"; g.lineWidth = 2; for (let k = 0; k < w; k += 60) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k, h); g.stroke(); } for (let k = 0; k < h; k += 60) { g.beginPath(); g.moveTo(0, k); g.lineTo(w, k); g.stroke(); } }
+    if (!blank) {
     g.fillStyle = "#1a2638"; for (const [x0, z0, x1, z1] of [[-60, -60, -8, -8], [8, -60, 60, -8], [-60, 8, -8, 60], [8, 8, 60, 60]]) { rr(g, X(x0) + 4, Y(z0) + 4, (x1 - x0) * scale - 8, (z1 - z0) * scale - 8, 10); g.fill(); }
     g.fillStyle = "#223249"; for (let i = 0; i < 18; i++) { const x = -56 + (i % 6) * 18 + (i % 6 > 2 ? 10 : 0), z = -56 + Math.floor(i / 6) * 40; if (Math.abs(x) < 10 || Math.abs(z) < 10) continue; g.fillRect(X(x), Y(z), 12 * scale, 14 * scale); }
     g.fillStyle = "#3a4656"; g.fillRect(0, Y(-7), w, 14 * scale); g.fillRect(X(-6), 0, 12 * scale, h);
     g.fillStyle = "#56637a"; g.fillRect(0, Y(-0.25), w, 0.5 * scale);
     g.fillStyle = "#26492f"; rr(g, X(20), Y(14), 26 * scale, 22 * scale, 14); g.fill();
     g.fillStyle = "#9aa6b4"; g.font = "600 26px Inter"; g.fillText("MAIN AVE", X(-48), Y(2.5)); g.save(); g.translate(X(3), Y(-40)); g.rotate(Math.PI / 2); g.fillText("5TH ST", 0, 0); g.restore();
+    }
     if (route) { g.strokeStyle = C.cyan; g.lineWidth = 12; g.lineCap = "round"; g.beginPath(); route.forEach(([x, z], i) => (i ? g.lineTo(X(x), Y(z)) : g.moveTo(X(x), Y(z)))); g.stroke(); }
     const dx = X(dot[0]), dy = Y(dot[1]);
     g.fillStyle = "rgba(48,192,208,.22)"; g.beginPath(); g.arc(dx, dy, acc * scale, 0, 7); g.fill(); g.strokeStyle = "rgba(48,192,208,.6)"; g.lineWidth = 3; g.stroke();
     if (head != null) { const gr = g.createRadialGradient(dx, dy, 10, dx, dy, 120); gr.addColorStop(0, "rgba(48,192,208,.55)"); gr.addColorStop(1, "rgba(48,192,208,0)"); g.fillStyle = gr; g.beginPath(); g.moveTo(dx, dy); g.arc(dx, dy, 120, head - 0.45, head + 0.45); g.closePath(); g.fill(); }
-    g.fillStyle = "#e9edf0"; g.beginPath(); g.arc(dx, dy, 22, 0, 7); g.fill(); g.fillStyle = "#2aa8dc"; g.beginPath(); g.arc(dx, dy, 16, 0, 7); g.fill();
+    g.fillStyle = "#e9edf0"; g.beginPath(); g.arc(dx, dy, 22, 0, 7); g.fill(); g.fillStyle = "#2a9ad8"; g.beginPath(); g.arc(dx, dy, 16, 0, 7); g.fill();
     g.fillStyle = "rgba(11,19,34,.92)"; g.fillRect(0, 0, w, 120); g.fillStyle = "#d8dee4"; g.font = "600 34px Inter"; g.fillText("9:41", 40, 70);
-    g.fillStyle = "#18243c"; rr(g, 30, h - 210, w - 60, 160, 30); g.fill(); g.fillStyle = "#e9edf0"; g.font = "700 40px Inter"; g.fillText("Walk  4 min", 70, h - 140); g.fillStyle = "#a9b4be"; g.font = "500 30px Inter"; g.fillText("to Bakery, 5th St", 70, h - 90);
+    if (nosig) { g.fillStyle = "#c9d3dc"; g.font = "600 28px Inter"; g.textAlign = "right"; g.fillText("No service", w - 40, 70); g.textAlign = "left";   // upgrade 4: clean no-signal state
+      g.fillStyle = "#18243c"; rr(g, 30, h - 210, w - 60, 160, 30); g.fill(); g.fillStyle = "#e9edf0"; g.font = "700 34px Inter"; g.fillText("NO CELL SIGNAL", 70, h - 142); g.fillStyle = "#30C0D0"; g.font = "700 28px Inter"; g.fillText("SATELLITE FIX ONLY", 70, h - 92); }
+    else { g.fillStyle = "#18243c"; rr(g, 30, h - 210, w - 60, 160, 30); g.fill(); g.fillStyle = "#e9edf0"; g.font = "700 40px Inter"; g.fillText("Walk  4 min", 70, h - 140); g.fillStyle = "#a9b4be"; g.font = "500 30px Inter"; g.fillText("to Bakery, 5th St", 70, h - 90); }
   }); }
 
 export function makeMapPhone(mPhone, p, len = 0.147) {

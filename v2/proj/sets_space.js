@@ -23,7 +23,7 @@ export const starsTex = canvasTex(2048, 1024, (g, w, h) => { const gr = g.create
    local units: bus 1 = 2.5 m. Earth-facing side is -y. open: cut the side panel to show the clocks. */
 export function buildSat(p, { s = 1, open = false, wings = 1, v2 = false } = {}) {
   const g = new THREE.Group(); g.scale.setScalar(s); p.add(g);
-  const foil = v2 ? std(0xffffff, { map: foilTex, bumpMap: crinkleTex, bumpScale: 1.2, roughness: 0.32, metalness: 0.85 }) : std(0xffffff, { map: foilTex, roughness: 0.35, metalness: 0.85 }), dark = std(0x1c2128, { roughness: 0.5, metalness: 0.4 });
+  const foil = v2 ? std(0xc9a04a, { bumpMap: crinkleTex, bumpScale: 1.4, roughness: 0.32, metalness: 0.85 }) : std(0xffffff, { map: foilTex, roughness: 0.35, metalness: 0.85 }), dark = std(0x1c2128, { roughness: 0.5, metalness: 0.4 });
   const bus = new THREE.Group(); g.add(bus);
   if (!open) RB(1.0, 1.1, 1.0, foil, 0, 0, 0, bus, 0.04);
   else { RB(1.0, 1.1, 0.06, foil, 0, 0, -0.47, bus, 0.02); RB(0.06, 1.1, 1.0, foil, -0.47, 0, 0, bus, 0.02); RB(1.0, 0.06, 1.0, foil, 0, 0.52, 0, bus, 0.02); RB(1.0, 0.06, 1.0, foil, 0, -0.52, 0, bus, 0.02);
@@ -197,7 +197,7 @@ export async function satclose(name = "satclose") {
     spot(G, 0x9ab8f0, 6, [-4, 2, 3], [0, 0, 0], { angle: 0.5, pen: 1 }); }
   // peel: a foil door on the +z face, hinged at its -x edge, with the thin orange edge glow
   const door = new THREE.Group(); door.position.set(-0.5, 0, 0.51); cut.add(door); door.visible = false;
-  { const dm = std(0xffffff, { map: foilTex, bumpMap: crinkleTex, bumpScale: 1.2, roughness: 0.32, metalness: 0.85 }); const pnl = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.1, 0.03), dm); pnl.position.x = 0.5; door.add(pnl);
+  { const dm = std(0xc9a04a, { bumpMap: crinkleTex, bumpScale: 1.4, roughness: 0.32, metalness: 0.85 }); const pnl = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.1, 0.03), dm); pnl.position.x = 0.5; door.add(pnl);
     for (const [w, h, x, y] of [[1.0, 0.012, 0.5, 0.55], [1.0, 0.012, 0.5, -0.55], [0.012, 1.1, 1.0, 0], [0.012, 1.1, 0.0, 0]]) { const e = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.034), edgeGlow); e.position.set(x, y, 0); door.add(e); } }   // thin orange glow on the cut edges only
   const setPeel = (k) => { door.visible = k > 0 && k < 1; door.rotation.y = -1.9 * k; };
   // the signal leaving: rings going down toward Earth, a cone of light

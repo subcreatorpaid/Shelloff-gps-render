@@ -164,18 +164,29 @@ export async function dayStreet(name = "dayStreet") {
   { const tm = std(0x2c3036, { metalness: 0.7, roughness: 0.35 }); { const top = std(0x3c4146, { roughness: 0.28, metalness: 0.1 }); top.userData.noclamp = true; CY(0.42, 0.035, top, -15, 0.74, -10.4, G, 64); } CY(0.035, 0.72, tm, -15, 0.37, -10.4, G, 12); CY(0.26, 0.03, tm, -15, 0.015, -10.4, G, 32);
     }
   const phone = makeMapPhone(mPhone, G, 0.16); phone.g.position.set(-15.12, 0.766, -10.52); phone.g.rotation.set(-Math.PI / 2, 0, 0.35 + Math.PI);
+  // v2.1 upgrade 1: soft #CFE0FF bounce under the corner awnings (fill only, no shadows), so storefronts and the sidewalk read under the sun + HDRI key
+  for (const [x, z] of [[-14, -17.5], [-5, -17.5], [-14, 0.5]]) { const L = new THREE.PointLight(0xcfe0ff, 6, 11, 2); L.position.set(x, 3.0, z); G.add(L); }
+  // ch17 horizon mask dome: the half of the sky a receiver at the corner can hear; the horizon ring marks where the Earth cuts it off
+  const dome = new THREE.Group(); dome.position.set(-8, 0.05, -8.6); G.add(dome); dome.visible = false;
+  { const hm = new THREE.Mesh(new THREE.SphereGeometry(16, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x6ad8f0, transparent: true, opacity: 0.07, side: THREE.DoubleSide, depthWrite: false, toneMapped: false })); dome.add(hm);
+    const wf = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.SphereGeometry(16, 16, 6, 0, Math.PI * 2, 0, Math.PI / 2), 1), new THREE.LineBasicMaterial({ color: 0x8fe8ff, transparent: true, opacity: 0.22, toneMapped: false })); dome.add(wf);
+    const hr = new THREE.Mesh(new THREE.TorusGeometry(16, 0.06, 6, 128), new THREE.MeshBasicMaterial({ color: 0x30c0d0, toneMapped: false })); hr.rotation.x = Math.PI / 2; dome.add(hr); }
+  // the hero phone: held at chest height in front of the corner, screen angled to the lens; shown only on hero shots (st({ hero: 1 }))
+  const hero = makeMapPhone(mPhone, G, 0.16); hero.g.position.set(-16.83, 1.53, -3.64); hero.g.lookAt(V3(-17.3, 1.62, -3.45)); hero.g.rotateZ(-0.2); hero.g.rotateX(-0.12); hero.g.visible = false;
+  { const pm = phone.map; phone.map = (o) => { pm(o); hero.map(o); }; }
   const cams = {
+    hero: { p: V3(-17.3, 1.62, -3.45), l: V3(-12.5, 0.9, -6.6), fov: 40 },
     stairs: { p: V3(SX + 3.4, -1.3, SZ), l: V3(SX - 6, 3.2, SZ), fov: 56 },
     corner: { p: V3(-17, 1.65, -3.8), l: V3(-8, 0.6, -8.4), fov: 42 },
     street: { p: V3(-60, 2.0, 3.5), l: V3(0, 4, -2), fov: 38 },
     crane: { p: V3(-34, 22, 16), l: V3(-8, 0, -8), fov: 40 },
     over: { p: V3(-3, 150, -2), l: V3(-8, 0, -8.6), fov: 16 },
-    sky: { p: V3(-9, 1.5, -6), l: V3(-30, 40, -60), fov: 60 },
+    sky: { p: V3(-9, 1.5, -6), l: V3(-30, 40, -60), fov: 60, fixed: true },   // looking straight up: only a gentle push, never swung
     phone: { p: phone.g.position.clone().add(V3(-0.06, 0.17, -0.3)), l: phone.g.position.clone().add(V3(0, 0.01, 0.06)), fov: 44 },
     top: { p: V3(SX - 6.5, 1.7, SZ + 0.4), l: V3(SX + 1.5, -1.2, SZ), fov: 50 },
     aerial: { p: V3(-62, 42, 1), l: V3(-8, 0, -8), fov: 40 },
     tower: { p: towerTop.clone().add(V3(14, 4, 18)), l: towerTop.clone().add(V3(0, -3, 0)), fov: 40 },
     towerUp: { p: V3(host.position.x + 6, 1.6, -8.5), l: towerTop.clone(), fov: 46 },
   };
-  return { S, G, dot, showBeams, oneBeam, skyPts, phone, cams, SX, SZ, TW, towerTop, host, W: (v) => v.clone() };
+  return { S, G, dot, showBeams, oneBeam, skyPts, phone, hero, dome, cams, SX, SZ, TW, towerTop, host, W: (v) => v.clone() };
 }

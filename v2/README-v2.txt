@@ -10,3 +10,10 @@ How GPS Works - Director's Playbook v2.1 (21 Dec 2026)
 What changed: v2 camera moves (moves.js), cut-angle guard, 2.0-4.3 s shot window with pruning, pill safe-area clamp, diagram never rolls,
 satellite close-up redesign (shared Earth texture, crinkled foil, brushed clocks with cyan rings, 4:1 key/fill + cyan rim, peel door),
 rural: car along the road, phone in a dashboard mount, dash/passenger cams; timing: oscillator phase/drift panel; cold open ch00.
+
+v2.2 (21 Dec, evening): visual upgrades (clock-bias dial, gold MLI satellite, street hero phone + awning fill + ~5 m card in ch01,
+rural no-signal screen), 8 beat swaps, location re-skins (grid yard ch31, harbour/bridge ch30, rail portal ch25, warehouse ch25),
+one-camera takes (CO6, ch01, 02, 05, 14, 18, 22, 23, 27, 31). Full list: v2\GPS-animation-color-asset-spec.md section 7.
+AUDIO FIX: proj\audio\ch24/30/31/32.wav re-split (they began with the previous chapter's last words). Re-run word alignment for
+these four after apply_v2.ps1; apply_v2 does NOT touch the other timing files (only timing\ch00.json).
+Approval clips to re-render: ch00, ch01, ch19 (satellite), ch27 (rural). Extra checks worth a look: ch25 (warehouse + rail portal), ch31 (grid yard).

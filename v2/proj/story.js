@@ -1,7 +1,7 @@
 /* How GPS Finds Your Location - the chapter engine for the still preview.
    Each chapter table gives, per spoken sentence, one or more shots: [set, cam, state(h, t, k), extras].
    A sentence longer than ~4.3 s is split into equal shots (one still every ~4 s); a repeated shot gets a new angle. */
-import { THREE, V3, ctx, run, K, label, card, set as getSet, Q, canvasTex, skyM } from "./look.js";
+import { THREE, V3, ctx, run, K, label, card, dial, set as getSet, Q, canvasTex, skyM } from "./look.js";
 import * as city from "./sets_city.js"; import * as space from "./sets_space.js"; import * as land from "./sets_land.js"; import * as tech from "./sets_tech.js";
 import { pickMove } from "./moves.js";
 import { DAY, dayify } from "./day.js"; import { dayStreet } from "./day_street.js";
@@ -38,14 +38,15 @@ export function make(T) {
         if (specs.length > fit) { const pr = (x) => (x[3]?.card ? 2 : x[3]?.lab ? 1 : 0); const keep = specs.map((x, j) => [x, j]).sort((A, B) => pr(B[0]) - pr(A[0]) || A[1] - B[1]).slice(0, fit).sort((A, B) => A[1] - B[1]).map((A) => A[0]); specs = keep; } }
       const n = Math.max(specs.length, Q.has("v1") ? Math.round((t1 - t0) / 4.3) : Math.ceil((t1 - t0) / 4.3));   // v2.1: every shot inside the 2.0-4.3 s window
       for (let j = 0; j < n; j++) { const sp = specs[Math.min(j, specs.length - 1)], rep = j - (specs.length - 1);
-        shots.push(mk(sp, t0 + ((t1 - t0) * j) / n, t0 + ((t1 - t0) * (j + 1)) / n, rep > 0 ? rep : 0)); }
+        shots.push(mk(sp, t0 + ((t1 - t0) * j) / n, t0 + ((t1 - t0) * (j + 1)) / n, rep > 0 ? rep : 0)); if (specs.length === 1 && n > 1) shots[shots.length - 1].seg = [j / n, (j + 1) / n]; }   // a long one-spec row: a take continues across its pieces
     });
     if (!Q.has("v1")) for (let i = 0; i < shots.length; i++) {   // v2.1 floor: a shot under 2.0 s (a very short sentence) borrows time from its neighbour, or merges if both are short
       const end = (j) => (j + 1 < shots.length ? shots[j + 1].t : ctx.DUR), d = end(i) - shots[i].t; if (d >= 1.995 || shots.length < 2) continue;
       if (i > 0) { const sum = end(i) - shots[i - 1].t; if (sum >= 4.0) shots[i].t = end(i) - 2.0; else { shots.splice(i, 1); i--; } }
       else { const sum = end(1) - shots[0].t; if (sum >= 4.0) shots[1].t = shots[0].t + 2.0; else { shots[1].t = shots[0].t; shots.splice(0, 1); i--; } } }
     if (!Q.has("v1")) { let prev = null; shots.forEach((s, i) => {   // Director's Playbook v2 camera grammar
-      if (s.camx) { s.mv = s.camx.move; s.mo = s.camx; if (s.mv === "take" && s.camx.keys) s.mo = Object.assign({}, s.camx, { keys: s.camx.keys.map((k) => typeof k === "function" ? k(H[s.set]) : k) }); }
+      if (s.camx) { s.mv = s.camx.move; s.mo = s.camx; if (s.mv === "take" && s.camx.keys) s.mo = Object.assign({}, s.camx, { seg: s.seg, keys: s.camx.keys.map((k) => typeof k === "string" ? H[s.set].cams[k] : typeof k === "function" ? k(H[s.set]) : k) });
+        else if (s.seg) s.mo = Object.assign({}, s.camx, { seg: s.seg }); }
       else if (s.a.fixed) { s.mv = "push"; s.mo = { travel: 0.06 }; }
       else { s.mv = pickMove(s.set, i, prev, s.card); s.mo = {};
         const q = shots[i - 1];   // cut-angle guard: adjacent fallback shots need >= 25 deg yaw or 1.5x distance change; no two pushes on one axis
@@ -67,6 +68,7 @@ function mk([set, camKey, st, x = {}], t, t1, rep) {
   const b = { p: a.p.clone().lerp(a.l, 0.05), l: a.l.clone(), fov: a.fov };
   for (const lb of x.lab || []) label(lb[0], () => lb[1](h), lb[2] ?? 60, lb[3] ?? -60, t + 0.25, t1 - 0.1);
   if (x.card && !rep) card(x.card[0], x.card[1], t, t1 - 0.15);
+  if (x.dial && !rep) dial(t, t1, x.dial[0], x.dial[1]);   // v2.1 clock-bias dial, right side
   return { t, set, a, b, move: x.move || "drift", card: !!(x.card && !rep), camx: x.cam, blur: 0.0007, do: (tt, k) => { RESET[set](h); if (st) st(h, tt, k); } };
 }
 
