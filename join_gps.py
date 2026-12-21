@@ -21,12 +21,11 @@ assert v["codec_name"] == "h264", v
 ENC = ["-c:v", "libx264", "-preset", "slow", "-crf", "14", "-pix_fmt", v["pix_fmt"], "-r", "30", "-video_track_timescale", v["time_base"].split("/")[1],
        "-profile:v", {"High": "high", "Main": "main", "High 4:4:4 Predictive": "high444"}.get(v["profile"], "high"), "-an"]
 
-# 1. cold open (24 s, no voice): six 4 s hero shots cut from the finished chapters
-CO = [(1, 5.6), (2, 12.1), (5, 4.7), (22, 14.9), (19, 38.2), (30, 7.0)]  # (chapter, start s)
-parts = []
-for k, (c, s) in enumerate(CO):
-    p = os.path.join(WORK, f"co{k}.mp4"); parts.append(p)
-    if not os.path.exists(p): run("ffmpeg", "-y", "-ss", str(s), "-i", CH[c - 1], "-t", "4", *ENC, p)
+# 1. cold open (v2.1): its own rendered chapter ch00-4K.mp4 (6 shots, 24.0 s, silent). Video only; music cue A carries it.
+CO0 = os.path.join(FILM, "ch00-4K.mp4")
+if not os.path.exists(CO0): sys.exit("missing ch00-4K.mp4 (render ch00 first)")
+parts = [os.path.join(WORK, "co.mp4")]
+if not os.path.exists(parts[0]): run("ffmpeg", "-y", "-i", CO0, "-map", "0:v", "-c", "copy", "-t", "24", parts[0])
 # 2. end tail: last frame of ch32 held 6 s so the music can ring out
 tail = os.path.join(WORK, "tail.mp4")
 if not os.path.exists(tail):
@@ -38,7 +37,7 @@ vid = os.path.join(WORK, "video.mp4")
 run("ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", os.path.join(WORK, "list.txt"), "-map", "0:v", "-c", "copy", vid)
 
 # 3. voice track: chapter audio in place, silence over the cold open and tail
-D = [dur(c) for c in CH]; CO_D = 4 * len(CO); TAIL = 6.0; TOTAL = CO_D + sum(D) + TAIL
+D = [dur(c) for c in CH]; CO_D = dur(parts[0]); TAIL = 6.0; TOTAL = CO_D + sum(D) + TAIL
 voice = os.path.join(WORK, "voice.wav")
 inp, fl = [], []
 for i, c in enumerate(CH):

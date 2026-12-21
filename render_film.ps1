@@ -3,10 +3,10 @@
 $ErrorActionPreference = "Stop"
 $PROJ = Join-Path $PSScriptRoot "proj"
 $KIT  = Join-Path $env:USERPROFILE "GUStudio\kit\render.mjs"
-$OUT  = "D:\ShellOff3D\ShellOff-GPS-film"
+$OUT  = if ($env:GPS_FILM) { $env:GPS_FILM } else { "D:\ShellOff3D\ShellOff-GPS-film\v2" }
 New-Item -ItemType Directory -Force $OUT | Out-Null
 Set-Location $PROJ
-foreach ($i in 1..32) {
+foreach ($i in 0..32) {
   $n = "{0:D2}" -f $i; $f = Join-Path $OUT "ch$n-4K.mp4"
   if (Test-Path $f) { Write-Host "skip ch$n (done)"; continue }
   $tmp = Join-Path $OUT "ch$n-4K.part.mp4"
