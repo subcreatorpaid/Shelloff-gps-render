@@ -207,7 +207,7 @@ export async function satclose(name = "satclose") {
     inside: { p: V3(1.9, 0.35, 0.9), l: V3(0.15, 0.05, 0), fov: 38 }, clocks: { p: V3(1.15, 0.3, 0.55), l: V3(0.15, 0.1, -0.05), fov: 36 }, earthward: { p: V3(0.8, 1.8, 1.4), l: V3(-0.2, -8, -1), fov: 52 },
     hero2: { p: V3(2.8, -0.6, 3.4), l: V3(0, 0.1, 0), fov: 38 }, clocks2: { p: V3(1.35, 0.4, 0.95), l: V3(0.15, 0.1, -0.05), fov: 34 }, beam: { p: V3(-1.6, -2.4, 1.2), l: V3(0, -6, 0), fov: 48 }, peel: { p: V3(1.8, 0.6, 2.0), l: V3(0.15, 0.05, 0), fov: 36 } };
   if (DAY) { cams.hero = cams.hero2; cams.clocks = cams.clocks2; cams.earthward = cams.beam; cams.inside = cams.peel;
-    cams.under = { p: V3(2.7, -0.2, 3.5), l: V3(-0.4, -1.9, 0), fov: 44 };   // v2.4: tilted down so the limb fills the lower half   // v2.3: from below-side so Earth's limb fills the back of the frame, never a black void
+    cams.under = { p: V3(3.0, 0.1, 3.9), l: V3(-0.3, -0.6, 0), fov: 46 };   // v2.4: tilted down so the limb fills the lower half   // v2.3: from below-side so Earth's limb fills the back of the frame, never a black void
     cams.wide = { p: V3(5.4, 1.4, 6.6), l: V3(0, -1.2, 0), fov: 40 }; }   // v2.3: closer, the satellite reads bigger over the planet
   return { S, G, sat, cut, setOpen, setPeel, cone, cams, M: cut.userData.M, W: (v) => cut.localToWorld(v.clone()) };
 }
