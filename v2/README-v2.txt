@@ -23,3 +23,8 @@ our own countryside in every daylight outdoor set (day_veg.js: lush grass + 3D b
 soft hills, leaf-shaped shadows), no depth-of-field blur and a shorter shutter (look.js), phone close-ups hold ~40% before moving,
 satclose "under"/"wide" cams show Earth's limb, wood cafe table, ch31 osc cam clears the handle, negative-time pulse fix in timing.
 New Poly Haven CC0 textures in proj/ph: concrete_floor_02, metal_plate.
+
+v2.4 (21 Dec, late): photo-scanned Poly Haven trees, bushes, grass tufts and mossy stones as baked impostors (ph/imp, no
+big scans needed at runtime), premium rail portal + track + telecom tower (day_rail.js), harbour bridge in real water +
+survey tripod/rover (day_survey.js), smaller cafe table with a rounded rim, ch19 'under' cam shows more Earth limb,
+motion shutter 0.08. Apply with apply_v2.ps1 as before (copies v2/proj over the proj, ph included).

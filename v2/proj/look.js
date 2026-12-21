@@ -31,7 +31,7 @@ export async function setup(ch) {
   const L = T.lines.map((l) => ({ s: l[0], e: l[1], text: l[2] }));
   const DUR = Math.ceil((T.dur ?? T.words[T.words.length - 1].e + 1.1) * FPS) / FPS;
   const film = new Film({ canvas: document.getElementById("gl"), width: W, height: H, fps: FPS, duration: DUR,
-    look: { samples, shutter: 0.18, bloom: 0.16, bloomThreshold: 0.95, vignette: 0.3, grain: 0.018, aberration: 0.0002 } });   // v2.3: shorter shutter, crisp motion
+    look: { samples, shutter: 0.08, bloom: 0.16, bloomThreshold: 0.95, vignette: 0.3, grain: 0.018, aberration: 0.0002 } });   // v2.3: shorter shutter, crisp motion
   const loader = new GLTFLoader(); const cache = {};
   const load = (n) => (cache[n] ??= loader.loadAsync(`models/${n}/scene.gltf`));
   Object.assign(ctx, { ch, T, wt, we, L, DUR, film, scene: film.scene, load,

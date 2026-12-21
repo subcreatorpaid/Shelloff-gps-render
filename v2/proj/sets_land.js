@@ -6,7 +6,7 @@ import { THREE, V3, canvasTex, rnd, C, ctx, std, glow, RB, BX, CY, SP, flat, tub
 import { asphaltTex, paveTex, mark, amberMark, dotMarker, fixTree, fixCars, makeMapPhone } from "./sets_city.js";
 import { tubeBetween } from "./sets_space.js";
 
-import { DAY, phTex } from "./day.js"; import * as DS from "./day_street.js"; import * as DG from "./day_grid.js"; import * as DV from "./day_veg.js";
+import { DAY, phTex } from "./day.js"; import * as DS from "./day_street.js"; import * as DG from "./day_grid.js"; import * as DV from "./day_veg.js"; import * as DR from "./day_rail.js"; import * as DSV from "./day_survey.js";
 // daylight: oak props become spots for the premium trees (day_veg)
 function oak(m, s, x, z, ry, G, y = 0, ax) { if (DAY) { (G.userData.oaks ??= []).push([x, z, s / 11]); return null; } return prop(m, s, x, z, ry, G, y, ax); }
 export const grassTex = (rep = 20, base = "#26301f") => { if (DAY) { const t = phTex("aerial_grass_rock", rep); t.userData.grass = 1; return t; } const t = canvasTex(512, 512, (g, w, h) => { g.fillStyle = base; g.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { const v = rnd(i); g.fillStyle = `rgba(${40 + 30 * v},${56 + 36 * v},${32 + 18 * v},.55)`; g.fillRect(rnd(i * 3) * w, rnd(i * 7) * h, 1.5, 3); } }); t.repeat.set(rep, rep); return t; };
@@ -145,7 +145,12 @@ export async function highway(name = "highway") {
   const siren = (on, t = 0) => { bar.visible = on; waves.forEach((r, k) => { r.visible = on; const age = k * 0.9 + (t % 0.9); const src = bar.position.clone().add(V3(-age * 2.2, 0, 0)); r.position.set(src.x, 1.7, src.z); r.scale.setScalar(0.6 + age * 0.75); r.material.opacity = 0.32 * (1 - k / 7); }); };
   skyRing(G, 340); skyline(G, 280, 30, 21, 12, 40);
   // v2.2 rail corridor north of the road (z -22..-18) running into a tunnel portal cut into an embankment at x 70
-  { const sl = std(0x4a4038, { roughness: 0.9 }), rl = steel(0x9aa0a8, { roughness: 0.35 }), con = warmGrey(0x7a766e);
+  if (DAY) { DR.premiumTrack(G, { xa: -170, xb: 116, z0: -20 }); DR.premiumPortal(G, { x0: 69.5, z0: -20 });
+    // the embankment: a lumpy natural hill (noise-displaced), grass on top via the countryside pass
+    const geo = new THREE.SphereGeometry(1, 96, 40, 0, Math.PI * 2, 0, Math.PI / 2); const P = geo.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); const n = 1 + 0.09 * Math.sin(x * 7.1 + z * 3.3) + 0.06 * Math.sin(z * 11.7 - x * 4.1) + 0.04 * Math.sin((x + z) * 19.3); P.setXYZ(i, x * n, y * (0.92 + 0.16 * Math.sin(x * 5.3 + 1.7) * Math.cos(z * 4.1)), z * n); }
+    geo.computeVertexNormals(); const hill = new THREE.Mesh(geo, std(0xffffff, { map: grassTex(30), roughness: 0.95 })); hill.scale.set(36, 14, 34); hill.position.set(104, -0.5, -22); hill.receiveShadow = true; G.add(hill);
+    hill.userData.cutBore = true; }   // the countryside pass cuts the bore out of the hill (see day_veg photoGrass)
+  else { const sl = std(0x4a4038, { roughness: 0.9 }), rl = steel(0x9aa0a8, { roughness: 0.35 }), con = warmGrey(0x7a766e);
     flat(240, 8, std(0xffffff, { map: gravelTex(40), roughness: 0.95 }), -50, 0.02, -20, G);
     const sleepers = new THREE.InstancedMesh(new THREE.BoxGeometry(0.24, 0.12, 2.6), sl, 120); const M4 = new THREE.Matrix4(); for (let i = 0; i < 120; i++) { M4.makeTranslation(-170 + i * 2, 0.08, -20); sleepers.setMatrixAt(i, M4); } G.add(sleepers);
     for (const z of [-20.72, -19.28]) BX(240, 0.14, 0.08, rl, -50, 0.2, z, G);
@@ -157,7 +162,7 @@ export async function highway(name = "highway") {
   const ghost = dotMarker(G, { r: 0.6, acc: 4 }); ghost.traverse((o) => { if (o.material) { o.material = o.material.clone(); if (o.material.color) o.material.color.setHex(0x8a96a8); o.material.transparent = true; o.material.opacity = Math.min(o.material.opacity ?? 1, 0.55); } });
   ghost.at(-2, 9.5, 4); ghost.visible = false;
   const snap = (on) => { ghost.visible = on; if (on) { dot.visible = true; dot.at(-2, 5.6, 2); } else dot.at(-2, 9.5, 4); };
-  const portal = (k) => { dot.visible = true; const x = 40 + 30 * k; dot.at(x, -20, 3 + 9 * Math.max(0, (x - 66) / 4)); };   // dead reckoning: once inside, the circle grows
+  const portal = (k) => { dot.visible = true; const x = 40 + 30 * k; dot.at(x, -20, 3 + 9 * Math.max(0, (x - 66) / 4)); if (DAY) dot.position.y = 0.8; };   // dead reckoning: once inside, the circle grows
   const lot = new THREE.Group(); G.add(lot); BX(30, 10, 18, facade(77, 8, 3, 0.5), 120, 5, 34, lot); road(100, 140, 20, 26);
   const phone = makeMapPhone(mPhone, G, 0.16); phone.g.visible = false;
   nlights(G, { sky: 0x6f8ac0, ground: 0x2a2e24, hemi: 0.9, sun: 0.5, sunPos: [-80, 60, -60], ext: 80, amb: 0.1 });
@@ -212,14 +217,15 @@ export async function rural(name = "rural") {
 export async function survey(name = "survey") {
   const S = newSet(name, { bg: 0x101a2c, fog: [0x1a2840, 60, 300], env: 0.3, exp: 2.0, far: 600 }); const G = S.g;
   const [mOak, mHatch] = await Promise.all(["oak2", "hatch"].map(ctx.load)); fixTree(mOak); fixCars(mHatch, null);
-  flat(800, 800, std(0xffffff, { map: grassTex(120, "#2a2f1e"), roughness: 0.95 }), 0, 0, 0, G);
+  if (DAY) flat(440, 800, std(0xffffff, { map: grassTex(120, "#2a2f1e"), roughness: 0.95 }), -180, 0, 0, G);   // grass stops at the quay; water beyond
+  else flat(800, 800, std(0xffffff, { map: grassTex(120, "#2a2f1e"), roughness: 0.95 }), 0, 0, 0, G);
   const tripod = (x, z, H = 1.6) => { const g = new THREE.Group(); g.position.set(x, 0, z); G.add(g); const m = std(0x6a5a3a, { roughness: 0.6 }), al = steel(0x9aa0a8);
     for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; tubeBetween(V3(Math.cos(a) * 0.7, 0, Math.sin(a) * 0.7), V3(0, H, 0), 0.03, m, g); }
     CY(0.12, 0.08, al, 0, H + 0.04, 0, g, 16); CY(0.02, 0.25, al, 0, H + 0.2, 0, g, 8); const ant = new THREE.Group(); ant.position.y = H + 0.36; g.add(ant); CY(0.17, 0.07, std(0xd8d0c0, { roughness: 0.5 }), 0, 0, 0, ant, 32); CY(0.13, 0.04, std(0x30343a), 0, 0.05, 0, ant, 32);
     BX(0.22, 0.3, 0.12, std(0xc06020, { roughness: 0.5 }), 0.25, 1.0, 0.0, g); return g; };
-  const base = tripod(-6, 0); CY(0.09, 0.02, std(0xb08a40, { metalness: 0.9, roughness: 0.3 }), -6, 0.01, 0, G, 24);
-  const rover = new THREE.Group(); rover.position.set(9, 0, 4); G.add(rover); CY(0.025, 2.0, std(0xd06a28, { roughness: 0.5 }), 0, 1.0, 0, rover, 8); CY(0.17, 0.07, std(0xd8d0c0, { roughness: 0.5 }), 0, 2.05, 0, rover, 32);
-  for (const a of [0.6, -0.6]) tubeBetween(V3(0, 1.2, 0), V3(Math.sin(a) * 0.9, 0, 0.6), 0.015, steel(), rover); RB(0.18, 0.26, 0.05, std(0x20242a), 0.1, 1.3, 0.05, rover, 0.02);
+  const base = DAY ? DSV.premiumTripod(G, -6, 0).g : tripod(-6, 0); CY(0.09, 0.02, std(0xb08a40, { metalness: 0.9, roughness: 0.3 }), -6, 0.01, 0, G, 24);
+  const rover = DAY ? DSV.premiumRover(G, 9, 4).g : new THREE.Group(); if (!DAY) { rover.position.set(9, 0, 4); G.add(rover); } if (!DAY) { CY(0.025, 2.0, std(0xd06a28, { roughness: 0.5 }), 0, 1.0, 0, rover, 8); CY(0.17, 0.07, std(0xd8d0c0, { roughness: 0.5 }), 0, 2.05, 0, rover, 32);
+  for (const a of [0.6, -0.6]) tubeBetween(V3(0, 1.2, 0), V3(Math.sin(a) * 0.9, 0, 0.6), 0.015, steel(), rover); RB(0.18, 0.26, 0.05, std(0x20242a), 0.1, 1.3, 0.05, rover, 0.02); }
   // boundary stakes with orange flagging along a line
   for (let i = 0; i < 12; i++) { const x = -30 + i * 6, z = 4 + i * 0.25; CY(0.04, 1.0, std(0x8a7050), x, 0.5, z, G, 6); const f = PL(0.3, 0.12, glowT(C.orange, 0.9), x + 0.15, 0.95, z, G); }
   { const pts = []; for (let i = 0; i < 12; i++) pts.push(V3(-30 + i * 6, 0.9, 4 + i * 0.25)); tube(pts, 0.015, glowT(C.orange, 1.2), G); }
@@ -230,10 +236,11 @@ export async function survey(name = "survey") {
   const carrier = tube(wave, 0.04, glowT(C.cyan, 1.3), G);
   const ruler = new THREE.Group(); G.add(ruler); ruler.position.set(2, 3.5, 4); const rT = canvasTex(2048, 200, (g, w, h) => { g.fillStyle = "#18243c"; g.fillRect(0, 0, w, h); for (let i = 0; i <= 100; i++) { g.fillStyle = i % 10 ? "#8a96a8" : "#e9edf0"; g.fillRect(i * (w / 100), 0, i % 10 ? 3 : 6, i % 10 ? 50 : 100); } g.fillStyle = "#e9edf0"; g.font = "700 48px Inter"; for (let i = 0; i < 10; i++) g.fillText("?", i * (w / 10) + 20, 170); });
   PL(8, 0.8, glowT(0xffffff, 0.75, { map: rT }), 0, 0, 0, ruler); const fr = PL(0.56, 0.36, glowT(C.orange, 1.0, { transparent: true, opacity: 0.6 }), 1.7, 0.18, 0.01, ruler);
-  for (let i = 0; i < 20; i++) oak(mOak, 9 + 4 * rnd(i), (rnd(i * 3) - 0.5) * 300, -30 - 100 * rnd(i * 7), rnd(i) * 6, G, 0, "y");
+  for (let i = 0; i < 20; i++) if (!DAY || (rnd(i * 3) - 0.5) * 300 < 34) oak(mOak, 9 + 4 * rnd(i), (rnd(i * 3) - 0.5) * 300, -30 - 100 * rnd(i * 7), rnd(i) * 6, G, 0, "y");
   prop(mHatch, 3.9, -16, -8, 0.5, G); skyRing(G, 330); skyline(G, 240, 24, 41, 10, 22);
   // v2.2 harbour re-dress (east of the site): water, a stone quay edge, and a cable-stayed bridge pylon + deck that shadows part of the sky
-  { const wtr = std(0x1c3a4a, { roughness: 0.12, metalness: 0.35 }); flat(400, 600, wtr, 240, -0.4, 0, G);
+  if (DAY) DSV.premiumHarbour(G, { qx: 40, py: V3(80, 0, -10) });
+  else { const wtr = std(0x1c3a4a, { roughness: 0.12, metalness: 0.35 }); flat(400, 600, wtr, 240, -0.4, 0, G);
     BX(2, 1.6, 600, warmGrey(0x6a6660), 40, -0.2, 0, G);
     const con = warmGrey(0x8a867e), py = V3(80, 0, -10); BX(5, 72, 5, con, py.x, 36, py.z, G); BX(14, 1.6, 300, con, py.x, 26, 0, G);
     const cab = steel(0x9aa0a8, { roughness: 0.4 }); for (let k = 1; k <= 6; k++) for (const sz of [-1, 1]) tubeBetween(py.clone().setY(70 - k * 3), V3(py.x, 26.8, py.z + sz * (10 + k * 14)), 0.08, cab, G); }
@@ -249,7 +256,7 @@ export async function survey(name = "survey") {
 export async function timing(name = "timing") {
   const S = newSet(name, { bg: 0x101a2c, fog: [0x1a2840, 60, 300], env: 0.3, exp: 2.0, far: 600 }); const G = S.g;
   const [mRack, mOak] = await Promise.all(["rack", "oak2"].map(ctx.load)); fixTree(mOak);
-  if (DAY) { DV.countryside(G, { seed: 2, clear: [[-18, -12, 16, 10], [8, -40, 66, -1]],
+  if (DAY) { await DV.countryside2(G, { seed: 2, cams: [{ p: V3(16, 2.4, 9), l: V3(32, 4.5, -16) }, { p: V3(10.5, 4.6, 0.8), l: V3(8.6, 3.85, -1.6) }, { p: V3(46, 10, 8), l: V3(34, 3, -18) }, { p: V3(18, 6, 16), l: V3(36, 4, -18) }, { p: V3(-10, 12, 40), l: V3(8, 8, -6) }], clear: [[-18, -12, 16, 10], [8, -40, 66, -1]],
       hedges: [[[-240, -48], [-40, -48], [-30, -60], [140, -60]], [[-60, -48], [-70, 60]], [[70, -1], [72, 60], [200, 64]], [[-200, 40], [-70, 44]], [[90, -60], [96, -200]]],
       belts: [[[-260, -110], [260, -125]], [[-200, -190], [220, -210]], [[160, -40], [260, 80]], [[-120, 120], [140, 150]]],
       trees: [[-35, -30], [48, 30], [-90, 10], [110, -20], [20, 70], [-140, -80], [130, -90], [-20, 95]],
@@ -257,7 +264,7 @@ export async function timing(name = "timing") {
       blades: [[10, -3, 44, 14, 45000], [-24, 9, 18, 24, 25000]],
       rocks: Array.from({ length: 34 }, (_, i) => [-40 + rnd(i * 5) * 120, rnd(i * 9) < 0.5 ? 2 + rnd(i * 7) * 30 : -44 - rnd(i * 3) * 12, 0.5 + rnd(i) * 1.1]) }); S.dressed = true; const pad = DS.pbr("gravel_floor", 2.2, { color: 0xa9a399 }); const pm = new THREE.Mesh(new THREE.PlaneGeometry(34, 22), pad); pm.geometry.attributes.uv.array.forEach((v, i, A) => (A[i] = v * (i % 2 ? 22 : 34) / 2.2)); pm.rotation.x = -Math.PI / 2; pm.position.set(-1, 0.015, -1); pm.receiveShadow = true; G.add(pm); }
   else { flat(800, 800, std(0xffffff, { map: gravelTex(160), roughness: 0.95 }), 0, 0, 0, G); { const m = new THREE.Mesh(new THREE.RingGeometry(40, 400, 64), std(0xffffff, { map: grassTex(120), roughness: 0.95 })); m.rotation.x = -Math.PI / 2; m.position.y = 0.01; G.add(m); } }
-  const tw = lattice(G, -8, -4, 36, { base: 4 }); for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; const pnl = RB(0.5, 2.4, 0.2, warmGrey(0x8a8680), Math.cos(a) * 0.9, 33, Math.sin(a) * 0.9, tw, 0.05); pnl.rotation.y = -a + Math.PI / 2; }
+  const tw = DAY ? DR.premiumTower(G, -8, -4, 36) : lattice(G, -8, -4, 36, { base: 4 }); if (!DAY) for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; const pnl = RB(0.5, 2.4, 0.2, warmGrey(0x8a8680), Math.cos(a) * 0.9, 33, Math.sin(a) * 0.9, tw, 0.05); pnl.rotation.y = -a + Math.PI / 2; }
   // the shelter with the timing antenna puck on the roof; its roof cut open (orange edge) to show the rack
   const sh = new THREE.Group(); sh.position.set(6, 0, 0); G.add(sh); const wall = warmGrey(0x6a6660);
   let roof; if (DAY) { const pw = DG.premiumShelter(sh).walls; DS.wbox(8, 3, 0.2, pw, 0, 1.5, -2.5, sh); DS.wbox(0.2, 3, 5, pw, -4, 1.5, 0, sh); DS.wbox(0.2, 3, 5, pw, 4, 1.5, 0, sh); DS.wbox(8, 1.2, 0.2, pw, 0, 0.6, 2.5, sh); roof = DS.wbox(8.4, 0.2, 5.4, pw, 0, 3.1, 0, sh); }

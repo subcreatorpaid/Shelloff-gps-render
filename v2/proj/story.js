@@ -28,7 +28,7 @@ export function make(T) {
     T.S.forEach((s) => norm(s).forEach((x) => used.add(x[0])));
     const ENV0 = ctx.scene.environment;
     for (const n of used) { H[n] = await BUILD[n](); if (!DAY) getSet(n).view.exp *= EXPK[n] ?? 1; }
-    if (DAY) for (const n of used) { const S = getSet(n); if (OUTDOOR.has(n) && !S.day) { DV.autoDress(S, H[n], { seed: n.length, oaks: S.g.userData.oaks || [] }); await dayify(S, DAYOPT[n]); } if (!S.day) S.anims.unshift(() => { ctx.scene.environment = ENV0; }); }
+    if (DAY) for (const n of used) { const S = getSet(n); if (OUTDOOR.has(n) && !S.day) { await DV.autoDress(S, H[n], { seed: n.length, oaks: S.g.userData.oaks || [] }); await dayify(S, DAYOPT[n]); } if (!S.day) S.anims.unshift(() => { ctx.scene.environment = ENV0; }); }
     if (!DAY && Q.has("golden")) for (const n of used) if (OUTDOOR.has(n)) golden(getSet(n));
     if (T.init) T.init(H);
     const shots = [];
