@@ -1,0 +1,156 @@
+/* v2.3 PREMIUM COUNTRYSIDE (daylight only) - our own lush grass, hedgerows, rounded tree lines, bushes and soft distant hills.
+   Everything is generated here (canvas textures + instanced alpha cards), so it is original, free and light on the T500:
+   one InstancedMesh per kind, shared materials, 1K/2K canvases. */
+import { THREE, V3, canvasTex, rnd } from "./look.js";
+
+const TAU = Math.PI * 2;
+let R = 1; const rr = () => ((R = (R * 16807) % 2147483647) / 2147483647);
+
+/* ---------- textures ---------- */
+const T = {};
+// lush meadow grass seen from above/at an angle: dense blades in layered greens, like a mown-but-thick field
+function grassTex() { if (T.grass) return T.grass; R = 7; const S = 1024;
+  const t = canvasTex(S, S, (g, w, h) => { g.fillStyle = "#33491a"; g.fillRect(0, 0, w, h);
+    for (let layer = 0; layer < 3; layer++) for (let i = 0; i < 26000; i++) { const x = rr() * w, y = rr() * h, L = 10 + rr() * 26, a = -0.9 + rr() * 0.5 + (rr() - 0.5) * 0.3;
+      const v = rr(), lt = layer === 2 ? 0.55 + 0.45 * v : 0.25 + 0.5 * v; const r = Math.round(44 + 78 * lt), gg = Math.round(66 + 92 * lt), b = Math.round(16 + 34 * lt);
+      g.strokeStyle = `rgba(${r},${gg},${b},${0.55 + 0.4 * rr()})`; g.lineWidth = 1 + rr() * 1.6; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * L * 0.5 + 3, y - L * 0.55, x + Math.cos(a) * L, y - Math.sin(-a) * 0 - L);
+      g.stroke(); }
+    // soft shadow pockets so it never reads flat
+    for (let i = 0; i < 300; i++) { const x = rr() * w, y = rr() * h, r = 8 + rr() * 30; const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, "rgba(20,34,8,0.35)"); gr.addColorStop(1, "rgba(20,34,8,0)"); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); } });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; return (T.grass = t); }
+// a leaf cluster with alpha: dozens of small leaves, darker inside, sunlit rim at the top
+function leafTex(hue = 0) { const k = "leaf" + hue; if (T[k]) return T[k]; R = 11 + hue * 5;
+  const t = canvasTex(512, 512, (g, w, h) => { g.clearRect(0, 0, w, h);
+    for (let i = 0; i < 1400; i++) { const a = rr() * TAU, d = Math.sqrt(rr()) * 0.46; const x = w / 2 + Math.cos(a) * d * w, y = h / 2 + Math.sin(a) * d * h; const up = 1 - y / h;
+      const lt = 0.18 + 0.55 * up * (0.6 + 0.4 * rr()) + 0.15 * d; const r = Math.round((26 + hue * 9) + 58 * lt), gg = Math.round(44 + 88 * lt), b = Math.round(16 + 26 * lt);
+      g.save(); g.translate(x, y); g.rotate(rr() * TAU); g.fillStyle = `rgb(${r},${gg},${b})`; g.beginPath(); g.ellipse(0, 0, 9 + rr() * 6, 4 + rr() * 3, 0, 0, TAU); g.fill(); g.restore(); } });
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return (T[k] = t); }
+
+/* ---------- materials ---------- */
+export function grassMat(tileM = 3) { const m = new THREE.MeshStandardMaterial({ map: grassTex(), color: 0xa6ae96, roughness: 0.92, metalness: 0 }); m.userData.tile = tileM;
+  // break the tiling with a second, rotated, larger sample and a slow light/dark drift (mown stripes and patches)
+  m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vWP;").replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed,1.0)).xyz;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vWP;").replace("#include <map_fragment>", `
+      vec2 uA = vWP.xz / ${tileM.toFixed(2)}; vec2 uB = mat2(0.8,-0.6,0.6,0.8) * vWP.xz / ${(tileM * 2.7).toFixed(2)} + 0.31;
+      vec4 tA = texture2D(map, uA), tB = texture2D(map, uB);
+      float n = sin(vWP.x * 0.021 + sin(vWP.z * 0.017) * 2.0) * 0.5 + 0.5; float n2 = sin(vWP.z * 0.06 + vWP.x * 0.013) * 0.5 + 0.5;
+      vec4 sampledDiffuseColor = mix(tA, tB, 0.42); sampledDiffuseColor.rgb *= 0.84 + 0.26 * n + 0.08 * n2; sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb, sampledDiffuseColor.rgb * vec3(1.08, 1.02, 0.85), n2 * 0.35);
+      diffuseColor *= sampledDiffuseColor;`); };
+  m.customProgramCacheKey = () => "lushgrass" + tileM; return m; }
+const leafMat = (hue) => new THREE.MeshStandardMaterial({ map: leafTex(hue), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.85, metalness: 0 });
+// leaf-shaped shadows: the shadow pass uses the same alpha cut-out as the leaves (otherwise every card casts a square)
+const leafDepth = (hue) => new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: leafTex(hue), alphaTest: 0.5, side: THREE.DoubleSide });
+
+/* ---------- geometry: crowns made of leaf cards ---------- */
+// N crossed alpha cards scattered over an ellipsoid (rx, ry, rz) centred at c, merged into one BufferGeometry
+function cardBlob(cards, c, rx, ry, rz, size) { const geos = [];
+  for (let i = 0; i < cards; i++) { const u = rr() * TAU, v = Math.acos(2 * rr() - 1), s = 0.55 + 0.45 * Math.cbrt(rr());
+    const p = V3(Math.sin(v) * Math.cos(u) * rx * s, Math.cos(v) * ry * s, Math.sin(v) * Math.sin(u) * rz * s).add(c);
+    const q = new THREE.PlaneGeometry(size * (0.8 + 0.4 * rr()), size * (0.8 + 0.4 * rr())); q.rotateZ(rr() * TAU); q.rotateY(rr() * TAU); q.rotateX((rr() - 0.5) * 1.2); q.translate(p.x, p.y, p.z);
+    // normals point out of the crown so lighting is soft and round, not flat cards
+    const n = q.attributes.normal, P = q.attributes.position; for (let k = 0; k < n.count; k++) { const d = V3(P.getX(k) - c.x, (P.getY(k) - c.y) * 1.2, P.getZ(k) - c.z).normalize(); n.setXYZ(k, d.x, d.y, d.z); }
+    geos.push(q); }
+  return geos; }
+function merge(geos) { let nv = 0, ni = 0; for (const g of geos) { nv += g.attributes.position.count; ni += g.index.count; }
+  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), idx = new Uint32Array(ni); let ov = 0, oi = 0;
+  for (const g of geos) { pos.set(g.attributes.position.array, ov * 3); nor.set(g.attributes.normal.array, ov * 3); uv.set(g.attributes.uv.array, ov * 2); const I = g.index.array; for (let k = 0; k < I.length; k++) idx[oi + k] = I[k] + ov; ov += g.attributes.position.count; oi += I.length; g.dispose(); }
+  const m = new THREE.BufferGeometry(); m.setAttribute("position", new THREE.BufferAttribute(pos, 3)); m.setAttribute("normal", new THREE.BufferAttribute(nor, 3)); m.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); m.setIndex(new THREE.BufferAttribute(idx, 1)); return m; }
+// a broadleaf tree template (unit ~ 10 m tall): a few lobes forming a rounded crown, plus trunk/limb geometry
+function treeTemplate(seed, H = 10) { R = 100 + seed * 37; const geos = []; const lobes = 6 + Math.floor(rr() * 4); const cw = H * (0.34 + rr() * 0.1);
+  for (let i = 0; i < lobes; i++) { const a = rr() * TAU, d = rr() * cw * 0.55; const c = V3(Math.cos(a) * d, H * (0.58 + rr() * 0.28), Math.sin(a) * d); const r = cw * (0.45 + rr() * 0.25); geos.push(...cardBlob(60, c, r, r * 0.8, r, H * 0.2)); }
+  geos.push(...cardBlob(70, V3(0, H * 0.66, 0), cw, cw * 0.72, cw, H * 0.22));
+  const crown = merge(geos); const trunk = new THREE.CylinderGeometry(H * 0.022, H * 0.04, H * 0.62, 8); trunk.translate(0, H * 0.31, 0); return { crown, trunk }; }
+function bushTemplate(seed) { R = 300 + seed * 17; return merge(cardBlob(46, V3(0, 0.55, 0), 1.0, 0.7, 1.0, 0.75)); }
+// a 6 m hedgerow piece: lumpy, slightly uneven top
+function hedgeTemplate(seed) { R = 500 + seed * 13; const geos = []; for (let i = 0; i < 6; i++) { const x = -3 + i * 1.2 + rr() * 0.3, hh = 1.2 + rr() * 0.5; geos.push(...cardBlob(32, V3(x, hh * 0.6, 0), 0.95, hh * 0.62, 0.85, 0.7)); } return merge(geos); }
+
+/* ---------- placement ---------- */
+const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), S3 = V3(), P3 = V3();
+function instanced(geo, mat, list, p, shadow = true) { const I = new THREE.InstancedMesh(geo, mat, list.length); if (mat.alphaTest > 0 && mat.map) I.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: mat.map, alphaTest: mat.alphaTest, side: THREE.DoubleSide }); list.forEach(([x, y, z, s, ry, sy = s], i) => { Q.setFromAxisAngle(V3(0, 1, 0), ry); S3.set(s, sy, s); P3.set(x, y, z); M4.compose(P3, Q, S3); I.setMatrixAt(i, M4); }); I.castShadow = shadow; I.receiveShadow = true; p.add(I); return I; }
+const inside = (x, z, rects) => rects.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1);
+
+/* countryside(G, opts)
+   clear:  [[x0,z0,x1,z1], ...] world rects kept free of trees/hedges/blades (yards, roads, buildings)
+   hedges: [[[x,z],[x,z],...], ...] polylines along field edges
+   trees:  [[x,z], ...] specimen trees; belts: [[[x,z],[x,z]], ...] dense tree lines
+   blades: [[x0,z0,x1,z1,count], ...] patches of 3D grass blades near cameras
+   hills:  true for a soft hill ring on the horizon */
+export function countryside(G, { clear = [], hedges = [], trees = [], belts = [], bushes = [], blades = [], rocks = [], hills = true, ground = true, groundY = -0.005, seed = 1, yAt = () => 0 } = {}) {
+  const g = new THREE.Group(); G.add(g);
+  if (ground) { const m = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), grassMat(3.2)); m.rotation.x = -Math.PI / 2; m.position.y = groundY; m.receiveShadow = true; g.add(m); }
+  const LM = [leafMat(0), leafMat(1), leafMat(2)], bark = new THREE.MeshStandardMaterial({ color: 0x4a3f34, roughness: 0.9 });
+  // trees: 3 templates, each instanced
+  const TT = [0, 1, 2].map((k) => treeTemplate(k + seed * 3)); const lists = [[], [], []]; R = 900 + seed;
+  const addTree = (x, z, s, y) => { if (inside(x, z, clear)) return; const k = Math.floor(rr() * 3); lists[k].push([x, (y ?? yAt(x, z) ?? 0) - 0.2, z, s, rr() * TAU, s * (0.9 + rr() * 0.25)]); };
+  trees.forEach(([x, z, s, y]) => addTree(x, z, s ?? 0.9 + rr() * 0.5, y));
+  belts.forEach(([a, b]) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / 6.5); for (let i = 0; i <= n; i++) { const u = i / n; addTree(a[0] + (b[0] - a[0]) * u + (rr() - 0.5) * 4, a[1] + (b[1] - a[1]) * u + (rr() - 0.5) * 5, 0.85 + rr() * 0.75); } });
+  lists.forEach((l, k) => { if (!l.length) return; instanced(TT[k].crown, LM[k], l, g); instanced(TT[k].trunk, bark, l, g); });
+  // hedgerows
+  const HT = hedgeTemplate(seed), hl = []; hedges.forEach((pl) => { for (let j = 0; j < pl.length - 1; j++) { const [ax, az] = pl[j], [bx, bz] = pl[j + 1]; const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / 5.4), ry = -Math.atan2(bz - az, bx - ax);
+    for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, x = ax + (bx - ax) * u, z = az + (bz - az) * u; if (!inside(x, z, clear)) hl.push([x, (yAt(x, z) ?? 0) - 0.1, z, 0.95 + rr() * 0.2, ry + (rr() - 0.5) * 0.1, 0.85 + rr() * 0.45]); }
+    for (let i = 0; i < n; i += 4) { const u = rr(), x = ax + (bx - ax) * u, z = az + (bz - az) * u; if (rr() < 0.5 && !inside(x, z, clear)) addTreeLate.push([x, z]); } } });
+  if (hl.length) instanced(HT, LM[1], hl, g);
+  // bushes
+  const BT = bushTemplate(seed), bl = []; bushes.forEach(([x, z, s = 1, y]) => { if (!inside(x, z, clear)) bl.push([x, (y ?? yAt(x, z) ?? 0) - 0.15, z, s * (0.8 + rr() * 0.6), rr() * TAU, s * (0.7 + rr() * 0.5)]); });
+  if (bl.length) instanced(BT, LM[2], bl, g);
+  // 3D grass blades near the cameras
+  if (blades.length) { const bg = new THREE.PlaneGeometry(0.05, 0.32, 1, 3); bg.translate(0, 0.16, 0); { const P = bg.attributes.position; for (let k = 0; k < P.count; k++) { const y = P.getY(k); P.setX(k, P.getX(k) * (1 - y / 0.34)); P.setZ(k, 0.06 * (y / 0.32) ** 2); } bg.computeVertexNormals(); }
+    { const P = bg.attributes.position, col = new Float32Array(P.count * 3); for (let k = 0; k < P.count; k++) { const u = P.getY(k) / 0.32; col.set([0.16 + 0.22 * u, 0.25 + 0.3 * u, 0.06 + 0.08 * u], k * 3); } bg.setAttribute("color", new THREE.BufferAttribute(col, 3)); }
+    const bm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide });
+    const bls = []; blades.forEach(([x0, z0, x1, z1, n, y]) => { for (let i = 0; i < n; i++) { const x = x0 + rr() * (x1 - x0), z = z0 + rr() * (z1 - z0); if (!inside(x, z, clear)) bls.push([x, y ?? 0, z, 0.7 + rr() * 0.9, rr() * TAU, 0.6 + rr() * 1.0]); } });
+    instanced(bg, bm, bls, g, false); }
+  // soft hills on the horizon: a ring of low rolling terrain the fog turns blue
+  if (hills) { const geo = new THREE.RingGeometry(650, 2400, 160, 12); const P = geo.attributes.position; for (let k = 0; k < P.count; k++) { const x = P.getX(k), y = P.getY(k), r = Math.hypot(x, y), a = Math.atan2(y, x);
+      const h = (Math.sin(a * 5 + 1.3) * 0.5 + 0.5) * 55 + (Math.sin(a * 13 + 0.4) * 0.5 + 0.5) * 22 + (Math.sin(a * 29) * 0.5 + 0.5) * 8; P.setZ(k, h * Math.min(1, (r - 650) / 500) * (r > 1900 ? (2400 - r) / 500 : 1)); }
+    geo.computeVertexNormals(); const hm = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x5a7448, roughness: 1 })); hm.rotation.x = -Math.PI / 2; hm.position.y = -0.5; g.add(hm);
+    // distant tree band along the first hill line
+    const far = []; for (let i = 0; i < 520; i++) { const a = rr() * TAU, r = 620 + rr() * 260; far.push([Math.cos(a) * r, 0, Math.sin(a) * r, 2.0 + rr() * 1.6, rr() * TAU, 1.6 + rr() * 1.2]); }
+    instanced(TT[0].crown, LM[0], far, g, false); }
+  // stones: three mossy rock templates, instanced, half-sunk in the grass
+  if (rocks.length) { const RT = [0, 1, 2].map((k) => rockTemplate(k + seed)); const rl = [[], [], []]; const rm = rockMat();
+    rocks.forEach(([x, z, s = 1, y = 0]) => { if (inside(x, z, clear)) return; const k = Math.floor(rr() * 3); rl[k].push([x, y - 0.12 * s, z, s * (0.5 + rr() * 0.9), rr() * TAU, s * (0.35 + rr() * 0.45)]); });
+    rl.forEach((l, k) => l.length && instanced(RT[k], rm, l, g)); }
+  if (addTreeLate.length) { const l = []; addTreeLate.splice(0).forEach(([x, z]) => l.push([x, (yAt(x, z) ?? 0) - 0.2, z, 0.8 + rr() * 0.6, rr() * TAU, 0.9 + rr() * 0.3])); instanced(TT[1].crown, LM[1], l, g); instanced(TT[1].trunk, bark, l, g); }
+  return g; }
+const addTreeLate = [];
+
+function rockTemplate(seed) { R = 700 + seed * 29; const geo = new THREE.IcosahedronGeometry(1, 3); const P = geo.attributes.position; const f = [V3(rr(), rr(), rr()), V3(rr(), rr(), rr()), V3(rr(), rr(), rr())].map((v) => v.multiplyScalar(TAU));
+  const col = new Float32Array(P.count * 3);
+  for (let k = 0; k < P.count; k++) { const v = V3(P.getX(k), P.getY(k), P.getZ(k)); const n = 0.22 * Math.sin(v.x * 2.3 + f[0].x) * Math.sin(v.z * 2.1 + f[0].z) + 0.12 * Math.sin(v.y * 4.7 + f[1].y) + 0.07 * Math.sin((v.x + v.z) * 7.3 + f[2].x);
+    v.multiplyScalar(1 + n); v.x = Math.round(v.x * 3.2) / 3.2 * 0.35 + v.x * 0.65; P.setXYZ(k, v.x, v.y, v.z);
+    const moss = Math.max(0, Math.min(1, (v.y - 0.1) * 1.6 + 0.3 * Math.sin(v.x * 5 + v.z * 3))); const gr = 0.55 + 0.25 * Math.sin(v.x * 9 + v.y * 7);
+    col.set([gr * (1 - moss) + 0.36 * moss, gr * (1 - moss) + 0.42 * moss, gr * (1 - moss) * 0.97 + 0.2 * moss], k * 3); }
+  geo.setAttribute("color", new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals(); return geo; }
+let RM; function rockMat() { if (RM) return RM; const L = new THREE.TextureLoader(); const ld = (f, s) => { const t = L.load(`ph/rocky_trail/${f}.jpg`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); if (s) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  return (RM = new THREE.MeshStandardMaterial({ map: ld("diff", 1), normalMap: ld("nor"), roughnessMap: ld("rough"), vertexColors: true, color: 0xb8b4aa, roughness: 1, metalness: 0 })); }
+
+/* autoDress(S, h): every other daylight outdoor set. Swaps the old grass for the lush grass, swaps the old oak props for our trees at the
+   same spots, and scatters hedgerows, belts, bushes, stones and 3D blades only where a downward ray lands on grass. */
+export function autoDress(S, h, { seed = 3, oaks = [] } = {}) { const G = S.g; if (S.dressed) return; S.dressed = true; G.updateMatrixWorld(true); const T0 = performance.now();
+  const gm = grassMat(3.2), grassMeshes = [];
+  G.traverse((o) => { if (o.isMesh && o.material && o.material.map && o.material.map.userData && o.material.map.userData.grass) { o.material = gm; grassMeshes.push(o); } });
+  if (!grassMeshes.length) return;
+  const all = []; G.traverse((o) => { if ((o.isMesh || o.isInstancedMesh) && o.visible && !(o.material && o.material.transparent && o.material.opacity < 0.5)) all.push(o); });
+  const rc = new THREE.Raycaster(); const down = V3(0, -1, 0);
+  const onGrass = (x, z) => { rc.set(V3(x, 80, z), down); rc.far = 200; const hits = rc.intersectObjects(all, false); const gh = hits.find((q) => grassMeshes.includes(q.object)); if (!gh) return null;
+    // reject if anything else (road, lot, kerb, building) sits on or just under/over the grass here
+    return hits.some((q) => !grassMeshes.includes(q.object) && q.point.y > gh.point.y - 0.6) ? null : gh.point.y; };
+  R = 4000 + seed; const blades = [], bushes = [], rocks = [], trees = [];
+  // 3D blades and stones in front of every camera, out to ~45 m
+  const cams = Object.values(h.cams || {}).filter((c) => c && c.p && c.l);
+  // keep every camera's view line clear: nothing tall within 7 m of the segment from the camera to what it looks at
+  const segD = (x, z, c) => { const ax = c.p.x, az = c.p.z, bx = c.l.x, bz = c.l.z, dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1; const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)); return Math.hypot(x - ax - t * dx, z - az - t * dz); };
+  const clearOf = (x, z, r) => cams.every((c) => segD(x, z, c) > r);
+  for (const c of cams) { const f = c.l.clone().sub(c.p); f.y = 0; if (f.lengthSq() < 1e-6) continue; f.normalize(); const sd = V3(-f.z, 0, f.x);
+    for (let i = 0; i < 480; i++) { const d = 1 + rr() ** 1.6 * 44, s = (rr() - 0.5) * d * 1.3; const x = c.p.x + f.x * d + sd.x * s, z = c.p.z + f.z * d + sd.z * s; const y = onGrass(x, z); if (y === null) continue;
+      if (d < 28) blades.push([x - 1.4, z - 1.4, x + 1.4, z + 1.4, 70, y]); if (rr() < 0.035 && clearOf(x, z, 4)) rocks.push([x, z, 0.4 + rr() * 0.8, y]); if (rr() < 0.02 && d > 12 && clearOf(x, z, 6)) bushes.push([x, z, 0.9 + rr() * 0.5, y]); } }
+  // hedgerows: a field grid of lines every ~70 m out to 260 m, kept only where they land on grass
+  const hedges = [], belts = [];
+  for (let k = -3; k <= 3; k++) for (const ax of [0, 1]) { const seg = []; let run = [];
+    for (let t = -260; t <= 260; t += 5.4) { const x = ax ? k * 72 + 9 : t, z = ax ? t : k * 72 + 13; const y = onGrass(x, z); if (y !== null && Math.hypot(x, z) > 28) run.push([x, z]); else { if (run.length > 2) seg.push(run); run = []; } }
+    if (run.length > 2) seg.push(run); seg.forEach((r) => { let cur = []; for (const q of r) { if (clearOf(q[0], q[1], 5)) cur.push(q); else { if (cur.length > 2) hedges.push([cur[0], cur[cur.length - 1]]); cur = []; } } if (cur.length > 2) hedges.push([cur[0], cur[cur.length - 1]]); }); }
+  for (const [x, z, s] of oaks) if (clearOf(x, z, 9)) trees.push([x, z, s]);
+  for (let i = 0; i < 90; i++) { const a = rr() * TAU, r = 170 + rr() * 130; const x = Math.cos(a) * r, z = Math.sin(a) * r; if (clearOf(x, z, 9) && onGrass(x, z) !== null) trees.push([x, z, 0.9 + rr() * 0.8]); }
+  for (let i = 0; i < 50; i++) { const a = rr() * TAU, r = 30 + rr() * 140; const x = Math.cos(a) * r, z = Math.sin(a) * r; const y = onGrass(x, z); if (y !== null && clearOf(x, z, 6)) { rr() < 0.5 ? bushes.push([x, z, 1.2, y]) : rocks.push([x, z, 0.6 + rr(), y]); } }
+  const minY = Math.min(0, ...grassMeshes.map((m) => new THREE.Box3().setFromObject(m).min.y));
+  return countryside(G, { seed, hedges: hedges.map(([a, b]) => [a, b]), trees, bushes, rocks, blades, hills: true, ground: true, groundY: minY - 0.4, yAt: (x, z) => onGrass(x, z) }); }

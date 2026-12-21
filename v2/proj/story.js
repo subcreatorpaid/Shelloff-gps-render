@@ -4,6 +4,7 @@
 import { THREE, V3, ctx, run, K, label, card, dial, set as getSet, Q, canvasTex, skyM } from "./look.js";
 import * as city from "./sets_city.js"; import * as space from "./sets_space.js"; import * as land from "./sets_land.js"; import * as tech from "./sets_tech.js";
 import { pickMove } from "./moves.js";
+import * as DV from "./day_veg.js";
 import { DAY, dayify } from "./day.js"; import { dayStreet } from "./day_street.js";
 const BUILD = { street: city.street, orbit: space.orbit, satclose: space.satclose, atmos: space.atmos, park: land.park, line: land.line, highway: land.highway, rural: land.rural,
   survey: land.survey, timing: land.timing, house: land.house, station: land.station, board: tech.board, die: tech.die, canyon: tech.canyon, control: tech.control };
@@ -18,7 +19,7 @@ const RESET = {
   control: (h) => h.paintWall(-1), satclose: (h) => h.setOpen(false), atmos: () => {}, station: () => {} };
 export const H = {};
 // brightness pass (target frame average ~30-40 on the preview stills)
-const DAYOPT = {};
+const DAYOPT = { timing: { fog: 7 } };
 const EXPK = { street: 1.3, park: 1.25, line: 1.2, highway: 1.25, rural: 1.3, survey: 1.3, timing: 1.25, house: 1.2, station: 1.2, canyon: 1.15, orbit: 1.1, atmos: 1.15, control: 1.4, die: 1.1 };
 export function make(T) {
   return async function build() {
@@ -27,7 +28,7 @@ export function make(T) {
     T.S.forEach((s) => norm(s).forEach((x) => used.add(x[0])));
     const ENV0 = ctx.scene.environment;
     for (const n of used) { H[n] = await BUILD[n](); if (!DAY) getSet(n).view.exp *= EXPK[n] ?? 1; }
-    if (DAY) for (const n of used) { const S = getSet(n); if (OUTDOOR.has(n) && !S.day) await dayify(S, DAYOPT[n]); if (!S.day) S.anims.unshift(() => { ctx.scene.environment = ENV0; }); }
+    if (DAY) for (const n of used) { const S = getSet(n); if (OUTDOOR.has(n) && !S.day) { DV.autoDress(S, H[n], { seed: n.length, oaks: S.g.userData.oaks || [] }); await dayify(S, DAYOPT[n]); } if (!S.day) S.anims.unshift(() => { ctx.scene.environment = ENV0; }); }
     if (!DAY && Q.has("golden")) for (const n of used) if (OUTDOOR.has(n)) golden(getSet(n));
     if (T.init) T.init(H);
     const shots = [];
@@ -69,7 +70,7 @@ function mk([set, camKey, st, x = {}], t, t1, rep) {
   for (const lb of x.lab || []) label(lb[0], () => lb[1](h), lb[2] ?? 60, lb[3] ?? -60, t + 0.25, t1 - 0.1);
   if (x.card && !rep) card(x.card[0], x.card[1], t, t1 - 0.15);
   if (x.dial && !rep) dial(t, t1, x.dial[0], x.dial[1]);   // v2.1 clock-bias dial, right side
-  return { t, set, a, b, move: x.move || "drift", card: !!(x.card && !rep), camx: x.cam, blur: 0.0007, do: (tt, k) => { RESET[set](h); if (st) st(h, tt, k); } };
+  return { t, set, ck: typeof camKey === "string" ? camKey : "", a, b, move: x.move || "drift", card: !!(x.card && !rep), camx: x.cam, blur: 0.0007, do: (tt, k) => { RESET[set](h); if (st) st(h, tt, k); } };
 }
 
 /* golden-hour sample: a low warm sun, a warm horizon, warm fog; same sets and cameras */

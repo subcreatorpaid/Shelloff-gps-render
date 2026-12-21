@@ -19,7 +19,7 @@ export const sm = (a, b, t) => ease(span(t, a, b));
 export const lerp = (a, b, k) => a + (b - a) * k;
 
 /* ---------------- film + timing ---------------- */
-const BLUR_K = Number(Q.get("blurk") ?? 0.35);
+const BLUR_K = Number(Q.get("blurk") ?? 0);   // v2.3: no depth-of-field blur (owner, 21 Dec: "remove the blurness")
 export const ctx = {};
 export async function setup(ch) {
   await Promise.all(["800 72px Inter", "700 22px Inter", "600 24px Inter", "800 120px Inter", "700 60px Inter"].map((f) => document.fonts.load(f))); await document.fonts.ready;
@@ -31,7 +31,7 @@ export async function setup(ch) {
   const L = T.lines.map((l) => ({ s: l[0], e: l[1], text: l[2] }));
   const DUR = Math.ceil((T.dur ?? T.words[T.words.length - 1].e + 1.1) * FPS) / FPS;
   const film = new Film({ canvas: document.getElementById("gl"), width: W, height: H, fps: FPS, duration: DUR,
-    look: { samples, bloom: 0.16, bloomThreshold: 0.95, vignette: 0.3, grain: 0.018, aberration: 0.0002 } });
+    look: { samples, shutter: 0.18, bloom: 0.16, bloomThreshold: 0.95, vignette: 0.3, grain: 0.018, aberration: 0.0002 } });   // v2.3: shorter shutter, crisp motion
   const loader = new GLTFLoader(); const cache = {};
   const load = (n) => (cache[n] ??= loader.loadAsync(`models/${n}/scene.gltf`));
   Object.assign(ctx, { ch, T, wt, we, L, DUR, film, scene: film.scene, load,
@@ -193,7 +193,9 @@ export function run(shots, { grade = { cool: 0.02, contrast: 0.05 }, extra, sfx 
     scene.background = new THREE.Color(v.bg); scene.fog = v.fog ? new THREE.Fog(...v.fog) : null; scene.environmentIntensity = v.env; film.renderer.toneMappingExposure = v.exp;
     const lk = span(t, s.t, s.t1), k = s.move === "take" ? ease(lk) : s.move === "hold" ? 0 : 0.55 * lk + 0.45 * ease(lk);
     const b = s.b || s.a; let c = { p: s.a.p.clone().lerp(b.p, k), l: s.a.l.clone().lerp(b.l, k), fov: lerp(s.a.fov, b.fov, k) }, fk = null;
-    if (s.mv) { const m = moveCam(s.mv, s.a, lk, s.mo || {}); c = { p: m.p, l: m.l, fov: m.fov, roll: m.roll }; fk = m.focusK; }   // v2 camera grammar
+    // v2.3 (owner, 21 Dec): a phone close-up holds still for its first ~40%, then the move starts
+    const PH = /^(hero|phone|dash|screen|hand)$/.test(s.ck || "") && s.mv !== "take"; const lkm = PH ? Math.max(0, (lk - 0.4) / 0.6) : lk;
+    if (s.mv) { const m = moveCam(s.mv, s.a, lkm, s.mo || {}); c = { p: m.p, l: m.l, fov: m.fov, roll: m.roll }; fk = m.focusK; }   // v2 camera grammar
     if (s.orbit) { const ang = lerp(s.orbit[0], s.orbit[1], k); c.p.sub(c.l).applyAxisAngle(V3(0, 1, 0), ang).add(c.l); }
     for (const fn of S.anims) fn(t, s, k);
     if (s.do) s.do(t, k, c);

@@ -17,3 +17,9 @@ one-camera takes (CO6, ch01, 02, 05, 14, 18, 22, 23, 27, 31). Full list: v2\GPS-
 AUDIO FIX: proj\audio\ch24/30/31/32.wav re-split (they began with the previous chapter's last words). Re-run word alignment for
 these four after apply_v2.ps1; apply_v2 does NOT touch the other timing files (only timing\ch00.json).
 Approval clips to re-render: ch00, ch01, ch19 (satellite), ch27 (rural). Extra checks worth a look: ch25 (warehouse + rail portal), ch31 (grid yard).
+
+v2.3 (21 Dec evening): premium grid yard (day_grid.js: transformers, lattice gantries, porcelain, chain-link, shelter finish),
+our own countryside in every daylight outdoor set (day_veg.js: lush grass + 3D blades, tree lines, hedgerows, bushes, mossy stones,
+soft hills, leaf-shaped shadows), no depth-of-field blur and a shorter shutter (look.js), phone close-ups hold ~40% before moving,
+satclose "under"/"wide" cams show Earth's limb, wood cafe table, ch31 osc cam clears the handle, negative-time pulse fix in timing.
+New Poly Haven CC0 textures in proj/ph: concrete_floor_02, metal_plate.
