@@ -2,7 +2,7 @@
    Everything is generated here (canvas textures + instanced alpha cards), so it is original, free and light on the T500:
    one InstancedMesh per kind, shared materials, 1K/2K canvases. */
 import { THREE, V3, canvasTex, rnd, ctx } from "./look.js";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"; import { forest, woods, meadow, LEAF } from "./scenery.js"; LEAF.value = 0.62;   // GPS daylight exposure is higher than the maglev film's
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"; import { forest, woods, meadow, LEAF, fbm } from "./scenery.js"; LEAF.value = 0.62;   // GPS daylight exposure is higher than the maglev film's
 const GLL = new GLTFLoader(); const GC = {}; const phm = (id) => (GC[id] ??= GLL.loadAsync(`ph/${id}/${id}.gltf`));
 
 const TAU = Math.PI * 2;
@@ -266,14 +266,21 @@ async function countrysideMin(G, { S, clear = [], hedges = [], trees = [], belts
   const pts = cams.flatMap((c) => [c.p, c.l]); const cx = pts.length ? pts.reduce((a, p) => a + p.x, 0) / pts.length : 0, cz = pts.length ? pts.reduce((a, p) => a + p.z, 0) / pts.length : 0;
   G.updateMatrixWorld(true); const MK = grassMask(G, grassSet, cx, cz, 230);
   const terr = (x, z) => MK.y(x, z) ?? hillH(x, z) ?? groundY; const ok = (x, z) => MK.ok(x, z) && !inside(x, z, clear);
+  // owner 22 Dec 16:10: grass, bushes and trees in random patches, some big and some small, same overall amount
+  const ss = (a, b, v) => Math.min(1, Math.max(0, (v - a) / (b - a))), hsh = (x, z) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v); };
+  const patchP = (x, z) => Math.max(ss(0.56, 0.64, fbm(x / 45 + 11, z / 45 + 7)), ss(0.63, 0.69, fbm(x / 11 + 31, z / 11 + 3)));
+  const inPatch = (x, z) => hsh(x, z) < patchP(x, z);
+  let cov = 0; { let n = 0, k = 0; for (let i = 0; i < 6000; i++) { const x = cx + (rr() - 0.5) * 300, z = cz + (rr() - 0.5) * 300; if (!ok(x, z)) continue; n++; k += patchP(x, z); } cov = n ? Math.max(0.08, k / n) : 1; }
+  const boost = 1 / cov; console.log("PATCH coverage", cov.toFixed(3));
+  const okP = (x, z) => ok(x, z) && inPatch(x, z);
   const F = await forest(g, terr, { value: 0 }); let sd = 1;
-  for (const [x, z, s] of trees) if (rr() < 0.075 && !inside(x, z, clear) && (MK.y(x, z) === null || MK.ok(x, z))) F.tree(x, z, s ?? 1, seed * 1000 + sd++);
-  belts.forEach(([a, b]) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / 6); for (let i = 0; i <= n; i++) { const u = i / n, x = a[0] + (b[0] - a[0]) * u + (rr() - 0.5) * 4, z = a[1] + (b[1] - a[1]) * u + (rr() - 0.5) * 5; if (rr() < 0.075 && ok(x, z)) F.tree(x, z, 0.85 + rr() * 0.6, seed * 1000 + sd++); } });
+  for (const [x, z, s] of trees) if (rr() < 0.075 * boost && inPatch(x, z) && !inside(x, z, clear) && (MK.y(x, z) === null || MK.ok(x, z))) F.tree(x, z, s ?? 1, seed * 1000 + sd++);
+  belts.forEach(([a, b]) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / 6); for (let i = 0; i <= n; i++) { const u = i / n, x = a[0] + (b[0] - a[0]) * u + (rr() - 0.5) * 4, z = a[1] + (b[1] - a[1]) * u + (rr() - 0.5) * 5; if (rr() < 0.075 * boost && okP(x, z)) F.tree(x, z, 0.85 + rr() * 0.6, seed * 1000 + sd++); } });
   if (false) hedges.forEach((pl) => { for (let j = 0; j < pl.length - 1; j++) { const [ax, az] = pl[j], [bx, bz] = pl[j + 1]; const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / 4);
     for (let i = 0; i < n; i++) { const u = (i + rr() * 0.6) / n, x = ax + (bx - ax) * u, z = az + (bz - az) * u; if (!ok(x, z)) continue; if (rr() < 0.12) F.tree(x, z, 0.8 + rr() * 0.4, seed * 1000 + sd++); else F.bush(x, z, 1.3 + rr() * 1.0, seed * 1000 + sd++); } } });
-  bushes.forEach(([x, z, s = 1]) => { if (rr() < 0.045 && ok(x, z)) F.bush(x, z, 1.1 * s * (0.8 + rr() * 0.6), seed * 1000 + sd++); });
+  bushes.forEach(([x, z, s = 1]) => { if (rr() < 0.045 * boost && okP(x, z)) F.bush(x, z, 1.1 * s * (0.8 + rr() * 0.6), seed * 1000 + sd++); });
   if (hills) woods(F, terr, () => 1e9, 2700, 650, 2300); F.plant();
-  await meadow(S || G.userData.S, g, terr, ok, { dens: 0.42 * 0.15, hk: 0.42, color: 0x9ab27c });   // 11:56: shorter, and toned into the ground's green   // owner 22 Dec 11:30: "keep it 30%"
+  await meadow(S || G.userData.S, g, terr, okP, { dens: Math.min(1, 0.42 * 0.15 * boost), hk: 0.42, color: 0x9ab27c });   // 11:56: shorter, and toned into the ground's green   // owner 22 Dec 11:30: "keep it 30%"
   // a few stones (fewer than before)
   const rk = rocks.filter(([x, z], i) => i % 16 === 0 && ok(x, z)); await realPick("rock_moss_set_01", rk.map(([x, z, s = 1]) => [x, terr(x, z) - 0.08 * s, z, s * (0.45 + rr() * 0.6), rr() * 6.28]), g, { tint: 0xc4c8bc });
   console.log("MINVEG trees+bushes", F.n(), "rocks", rk.length); return g; }
