@@ -273,7 +273,7 @@ async function countrysideMin(G, { S, clear = [], hedges = [], trees = [], belts
     for (let i = 0; i < n; i++) { const u = (i + rr() * 0.6) / n, x = ax + (bx - ax) * u, z = az + (bz - az) * u; if (!ok(x, z)) continue; if (rr() < 0.12) F.tree(x, z, 0.8 + rr() * 0.4, seed * 1000 + sd++); else F.bush(x, z, 1.3 + rr() * 1.0, seed * 1000 + sd++); } } });
   bushes.forEach(([x, z, s = 1]) => { if (rr() < 0.045 && ok(x, z)) F.bush(x, z, 1.1 * s * (0.8 + rr() * 0.6), seed * 1000 + sd++); });
   if (hills) woods(F, terr, () => 1e9, 2700, 650, 2300); F.plant();
-  await meadow(S || G.userData.S, g, terr, ok, { dens: 0.42 * 0.3 });   // owner 22 Dec 11:30: "keep it 30%"
+  await meadow(S || G.userData.S, g, terr, ok, { dens: 0.42 * 0.3, hk: 0.42, color: 0x9ab27c });   // 11:56: shorter, and toned into the ground's green   // owner 22 Dec 11:30: "keep it 30%"
   // a few stones (fewer than before)
   const rk = rocks.filter(([x, z], i) => i % 16 === 0 && ok(x, z)); await realPick("rock_moss_set_01", rk.map(([x, z, s = 1]) => [x, terr(x, z) - 0.08 * s, z, s * (0.45 + rr() * 0.6), rr() * 6.28]), g, { tint: 0xc4c8bc });
   console.log("MINVEG trees+bushes", F.n(), "rocks", rk.length); return g; }
