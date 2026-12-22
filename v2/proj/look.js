@@ -200,6 +200,7 @@ export function run(shots, { grade = { cool: 0.02, contrast: 0.05 }, extra, sfx 
     for (const fn of S.anims) fn(t, s, k);
     if (s.do) s.do(t, k, c);
     const f = film.aim(c, { maxFar: v.far });
+    for (const fn of S.late ?? []) fn(t, s);   // v2.5: camera-following meadow grass updates after the camera moves
     const ff = fk == null ? f : c.p.distanceTo(c.l) * (0.45 + 0.55 * fk);
     return { focus: s.focus ?? ff, blur: (fk == null ? (s.blur ?? 0.0006) : 0.0024) * BLUR_K };   // owner: less blur (19 Dec)
   }

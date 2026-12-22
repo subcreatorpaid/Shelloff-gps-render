@@ -2,7 +2,7 @@
    Everything is generated here (canvas textures + instanced alpha cards), so it is original, free and light on the T500:
    one InstancedMesh per kind, shared materials, 1K/2K canvases. */
 import { THREE, V3, canvasTex, rnd, ctx } from "./look.js";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"; import { forest, woods, meadow, LEAF } from "./scenery.js"; LEAF.value = 0.62;   // GPS daylight exposure is higher than the maglev film's
 const GLL = new GLTFLoader(); const GC = {}; const phm = (id) => (GC[id] ??= GLL.loadAsync(`ph/${id}/${id}.gltf`));
 
 const TAU = Math.PI * 2;
@@ -88,7 +88,7 @@ export function countryside(G, { clear = [], hedges = [], trees = [], belts = []
   belts.forEach(([a, b]) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / 6.5); for (let i = 0; i <= n; i++) { const u = i / n; addTree(a[0] + (b[0] - a[0]) * u + (rr() - 0.5) * 4, a[1] + (b[1] - a[1]) * u + (rr() - 0.5) * 5, 0.85 + rr() * 0.75); } });
   lists.forEach((l, k) => { if (!l.length) return; instanced(TT[k].crown, LM[k], l, g); instanced(TT[k].trunk, bark, l, g); });
   // hedgerows
-  const HT = hedgeTemplate(seed), hl = []; hedges.forEach((pl) => { for (let j = 0; j < pl.length - 1; j++) { const [ax, az] = pl[j], [bx, bz] = pl[j + 1]; const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / 5.4), ry = -Math.atan2(bz - az, bx - ax);
+  const HT = hedgeTemplate(seed), hl = []; if (false) hedges.forEach((pl) => { for (let j = 0; j < pl.length - 1; j++) { const [ax, az] = pl[j], [bx, bz] = pl[j + 1]; const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / 5.4), ry = -Math.atan2(bz - az, bx - ax);
     for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, x = ax + (bx - ax) * u, z = az + (bz - az) * u; if (!inside(x, z, clear)) hl.push([x, (yAt(x, z) ?? 0) - 0.1, z, 0.95 + rr() * 0.2, ry + (rr() - 0.5) * 0.1, 0.85 + rr() * 0.45]); }
     for (let i = 0; i < n; i += 4) { const u = rr(), x = ax + (bx - ax) * u, z = az + (bz - az) * u; if (rr() < 0.5 && !inside(x, z, clear)) addTreeLate.push([x, z]); } } });
   if (hl.length) instanced(HT, LM[1], hl, g);
@@ -155,7 +155,7 @@ export async function autoDress(S, h, { seed = 3, oaks = [] } = {}) { const G = 
   for (let i = 0; i < 90; i++) { const a = rr() * TAU, r = 170 + rr() * 130; const x = Math.cos(a) * r, z = Math.sin(a) * r; if (clearOf(x, z, 9) && onGrass(x, z) !== null) trees.push([x, z, 0.9 + rr() * 0.8]); }
   for (let i = 0; i < 50; i++) { const a = rr() * TAU, r = 30 + rr() * 140; const x = Math.cos(a) * r, z = Math.sin(a) * r; const y = onGrass(x, z); if (y !== null && clearOf(x, z, 6)) { rr() < 0.5 ? bushes.push([x, z, 1.2, y]) : rocks.push([x, z, 0.6 + rr(), y]); } }
   const minY = Math.min(0, ...grassMeshes.map((m) => new THREE.Box3().setFromObject(m).min.y));
-  return countryside2(G, { seed, hedges: hedges.map(([a, b]) => [a, b]), trees, bushes, rocks: rocks.map(([x, z, s, y]) => [x, z, s * 0.7, y]), blades, hills: true, ground: true, groundY: minY - 0.4, yAt: (x, z) => onGrass(x, z), cams }); }
+  return countryside2(G, { S, grass: grassMeshes, seed, hedges: hedges.map(([a, b]) => [a, b]), trees, bushes, rocks: rocks.map(([x, z, s, y]) => [x, z, s * 0.7, y]), blades, hills: true, ground: true, groundY: minY - 0.4, yAt: (x, z) => onGrass(x, z), cams }); }
 
 
 /* ================= v2.4: PHOTO-SCANNED VEGETATION (Poly Haven CC0) =================
@@ -237,7 +237,48 @@ let PGM; export function photoGrass() { if (PGM) return PGM; const L = new THREE
   m.customProgramCacheKey = () => "photograss"; return (PGM = m); }
 
 /* countryside2: same inputs as countryside, built from scanned assets. cams: [{p,l}] decide what is near (real meshes) and far (impostors). */
-export async function countryside2(G, { clear = [], hedges = [], trees = [], belts = [], bushes = [], blades = [], rocks = [], hills = true, ground = true, groundY = -0.005, seed = 1, yAt = () => 0, cams = [] } = {}) {
+export async function countryside2(G, o = {}) { if (MINVEG) return countrysideMin(G, o); return countrysideFull(G, o); }
+
+/* v2.5 (owner, 22 Dec: "use very minimal bushes trees", same process and amount as the maglev film): the maglev scenery kit.
+   Scanned trees and bushes as 8-side sun-baked pictures with ground shadows (scenery.js forest, thinned to PLENTY), far woods on the hills,
+   scanned 3D grass clumps placed around the camera each frame (meadow), only where a top-down render of the set says the top surface is grass. */
+const MINVEG = globalThis.location?.search?.includes("oldveg") ? false : true;   // owner 22 Dec 11:02: "use minimal to none" - near trees and bushes cut to a few, far woods on the hills kept thin
+function grassMask(G, grassSet, cx, cz, half, N = 2048) { const r = ctx.film.renderer;
+  const vs = "varying float wy; void main(){ vec4 p = vec4(position, 1.);\n#ifdef USE_INSTANCING\n p = instanceMatrix * p;\n#endif\n vec4 w = modelMatrix * p; wy = w.y; gl_Position = projectionMatrix * viewMatrix * w; }";
+  const mk = (f) => new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: `varying float wy; void main(){ gl_FragColor = vec4(${f}, wy, 0., 1.); }`, side: THREE.DoubleSide });
+  const mG = mk("1."), mO = mk("0."), saved = [];
+  G.traverse((o) => { if (!o.isMesh) return; const m = Array.isArray(o.material) ? o.material[0] : o.material; const skip = !o.visible || (m && ((m.transparent && m.opacity < 0.5) || m.blending === THREE.AdditiveBlending || m.alphaTest > 0)) || o.isSprite;
+    saved.push([o, o.material, o.visible]); if (skip) { o.visible = false; return; } o.material = grassSet.has(o) ? mG : mO; });
+  const rt = new THREE.WebGLRenderTarget(N, N, { type: THREE.FloatType, depthBuffer: true }); const cam = new THREE.OrthographicCamera(-half, half, half, -half, 1, 900); cam.position.set(cx, 400, cz); cam.up.set(0, 0, -1); cam.lookAt(cx, 0, cz); cam.updateMatrixWorld();
+  const vis = G.visible, prevRT = r.getRenderTarget(), cc = new THREE.Color(), ca = r.getClearAlpha(); r.getClearColor(cc); G.visible = true; r.setRenderTarget(rt); r.setClearColor(0x000000, 0); r.clear(); r.render(G, cam);
+  const buf = new Float32Array(N * N * 4); r.readRenderTargetPixels(rt, 0, 0, N, N, buf); r.setRenderTarget(prevRT); r.setClearColor(cc, ca); G.visible = vis; rt.dispose(); mG.dispose(); mO.dispose();
+  for (const [o, m, v] of saved) { o.material = m; o.visible = v; }
+  const px = (x, z) => { const u = Math.floor(((x - cx) / half * 0.5 + 0.5) * N), v = Math.floor(((cz - z) / half * 0.5 + 0.5) * N); if (u < 0 || v < 0 || u >= N || v >= N) return -1; return (v * N + u) * 4; };
+  let n = 0; for (let i = 0; i < N * N; i++) if (buf[i * 4] > 0.5) n++; console.log("GRASSMASK", n, "of", N * N);
+  return { ok: (x, z) => { const i = px(x, z); return i >= 0 && buf[i] > 0.5 && buf[i + 3] > 0.5; }, y: (x, z) => { const i = px(x, z); return i >= 0 && buf[i + 3] > 0.5 ? buf[i + 1] : null; } }; }
+async function countrysideMin(G, { S, clear = [], hedges = [], trees = [], belts = [], bushes = [], rocks = [], hills = true, ground = true, groundY = -0.005, seed = 1, grass = [], cams = [] } = {}) {
+  const g = new THREE.Group(); G.add(g); R = 1200 + seed; const grassSet = new Set(grass);
+  if (ground) { const m = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), photoGrass()); m.rotation.x = -Math.PI / 2; m.position.y = groundY; m.receiveShadow = true; g.add(m); grassSet.add(m); }
+  const hillH = (x, z) => { const r = Math.hypot(x, z); if (r < 650 || r > 2400) return null; const a = Math.atan2(-z, x); const h = (Math.sin(a * 5 + 1.3) * 0.5 + 0.5) * 55 + (Math.sin(a * 13 + 0.4) * 0.5 + 0.5) * 22 + (Math.sin(a * 29) * 0.5 + 0.5) * 8; return h * Math.min(1, (r - 650) / 500) * (r > 1900 ? (2400 - r) / 500 : 1) - 0.5; };
+  if (hills) { const geo = new THREE.RingGeometry(650, 2400, 160, 12); const P = geo.attributes.position; for (let k = 0; k < P.count; k++) { const x = P.getX(k), y = P.getY(k); P.setZ(k, (hillH(x, -y) ?? -0.5) + 0.5); }
+    geo.computeVertexNormals(); const hm = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x5a7046, roughness: 1 })); hm.rotation.x = -Math.PI / 2; hm.position.y = -0.5; g.add(hm); }
+  // where grass grows: the top surface seen from straight above, over the area the cameras look at
+  const pts = cams.flatMap((c) => [c.p, c.l]); const cx = pts.length ? pts.reduce((a, p) => a + p.x, 0) / pts.length : 0, cz = pts.length ? pts.reduce((a, p) => a + p.z, 0) / pts.length : 0;
+  G.updateMatrixWorld(true); const MK = grassMask(G, grassSet, cx, cz, 230);
+  const terr = (x, z) => MK.y(x, z) ?? hillH(x, z) ?? groundY; const ok = (x, z) => MK.ok(x, z) && !inside(x, z, clear);
+  const F = await forest(g, terr, { value: 0 }); let sd = 1;
+  for (const [x, z, s] of trees) if (rr() < 0.25 && !inside(x, z, clear) && (MK.y(x, z) === null || MK.ok(x, z))) F.tree(x, z, s ?? 1, seed * 1000 + sd++);
+  belts.forEach(([a, b]) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / 6); for (let i = 0; i <= n; i++) { const u = i / n, x = a[0] + (b[0] - a[0]) * u + (rr() - 0.5) * 4, z = a[1] + (b[1] - a[1]) * u + (rr() - 0.5) * 5; if (rr() < 0.25 && ok(x, z)) F.tree(x, z, 0.85 + rr() * 0.6, seed * 1000 + sd++); } });
+  if (false) hedges.forEach((pl) => { for (let j = 0; j < pl.length - 1; j++) { const [ax, az] = pl[j], [bx, bz] = pl[j + 1]; const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / 4);
+    for (let i = 0; i < n; i++) { const u = (i + rr() * 0.6) / n, x = ax + (bx - ax) * u, z = az + (bz - az) * u; if (!ok(x, z)) continue; if (rr() < 0.12) F.tree(x, z, 0.8 + rr() * 0.4, seed * 1000 + sd++); else F.bush(x, z, 1.3 + rr() * 1.0, seed * 1000 + sd++); } } });
+  bushes.forEach(([x, z, s = 1]) => { if (rr() < 0.15 && ok(x, z)) F.bush(x, z, 1.1 * s * (0.8 + rr() * 0.6), seed * 1000 + sd++); });
+  woods(F, terr, () => 1e9, 9000, 650, 2300); F.plant();
+  await meadow(S || G.userData.S, g, terr, ok);
+  // a few stones (fewer than before)
+  const rk = rocks.filter(([x, z], i) => i % 5 === 0 && ok(x, z)); await realPick("rock_moss_set_01", rk.map(([x, z, s = 1]) => [x, terr(x, z) - 0.08 * s, z, s * (0.45 + rr() * 0.6), rr() * 6.28]), g, { tint: 0xc4c8bc });
+  console.log("MINVEG trees+bushes", F.n(), "rocks", rk.length); return g; }
+
+async function countrysideFull(G, { clear = [], hedges = [], trees = [], belts = [], bushes = [], blades = [], rocks = [], hills = true, ground = true, groundY = -0.005, seed = 1, yAt = () => 0, cams = [] } = {}) {
   const g = new THREE.Group(); G.add(g); R = 1200 + seed;
   if (ground) { const m = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), photoGrass()); m.rotation.x = -Math.PI / 2; m.position.y = groundY; m.receiveShadow = true; g.add(m); }
   const segD = (x, z, c) => { const ax = c.p.x, az = c.p.z, bx = c.l.x, bz = c.l.z, dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1; const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)); return Math.hypot(x - ax - t * dx, z - az - t * dz); };
@@ -254,7 +295,7 @@ export async function countryside2(G, { clear = [], hedges = [], trees = [], bel
   if (realT.length) { const g0 = await phm(TREES[0]); const b = new THREE.Box3().setFromObject(g0.scene); const H0 = b.getSize(V3()).y; await realInst(TREES[0], realT.map(([x, y, z, h, ry]) => [x, y, z, h / H0, ry]), g); }
   // hedgerows: overlapping shrubs; real meshes near a camera, impostors further out
   const hr = [[], [], []], hi = [[], [], []];
-  hedges.forEach((pl) => { for (let j = 0; j < pl.length - 1; j++) { const [ax, az] = pl[j], [bx, bz] = pl[j + 1]; const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / 1.1);
+  if (false) hedges.forEach((pl) => { for (let j = 0; j < pl.length - 1; j++) { const [ax, az] = pl[j], [bx, bz] = pl[j + 1]; const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / 1.1);
     for (let i = 0; i < n; i++) { const u = (i + rr() * 0.6) / n, x = ax + (bx - ax) * u + (rr() - 0.5) * 0.6, z = az + (bz - az) * u + (rr() - 0.5) * 0.6; if (inside(x, z, clear)) continue; const y = (yAt(x, z) ?? 0) - 0.1, h = 1.9 + rr() * 1.1;
       hi[rr() < 0.75 ? 0 : 1].push([x, y, z, h, rr() * 6.28]); if (rr() < 0.08) tl[0].push([x, y - 0.1, z, 7 + rr() * 4, rr() * 6.28]); }
     for (let i = 0; i < n; i += 9) if (rr() < 0.45) { const u = rr(); addTreeLate.push([ax + (bx - ax) * u, az + (bz - az) * u]); } } });

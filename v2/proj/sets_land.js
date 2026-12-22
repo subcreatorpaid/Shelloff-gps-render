@@ -56,7 +56,8 @@ export async function park(name = "park") {
   const st = new THREE.Group(); st.position.copy(STAT); G.add(st); BX(2.4, 2.2, 2.4, stone(), 0, 1.1, 0, st); BX(2.8, 0.3, 2.8, stone(), 0, 2.35, 0, st);
   { const b = std(0x3a4a48, { roughness: 0.4, metalness: 0.7 }); CY(0.4, 2.2, b, 0, 3.6, 0, st, 16); SP(0.42, b, 0, 5.0, 0, st, 16); CY(0.18, 1.4, b, 0.5, 4.4, 0, st, 8).rotation.z = 0.8; }
   // trees, lamps, benches, the city around
-  for (let i = 0; i < 46; i++) { const a = rnd(i * 3) * Math.PI * 2, r = 16 + 70 * rnd(i * 7); const x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.abs(z + 60) < 5 || Math.abs(z) < 4 || Math.abs(x) < 4 || V3(x, 0, z).distanceTo(BAND) < 9 || V3(x, 0, z).distanceTo(STAT) < 6 || V3(x, 0, z).distanceTo(FR) < 4) continue; prop(rnd(i) < 0.6 ? mOak : mOak1, 8 + 4 * rnd(i * 5), x, z, rnd(i) * 6, G, 0, "y"); }
+  for (let i = 0; i < 46; i++) { if (DAY && i % 8) continue;   // owner 22 Dec: minimal to no trees
+    const a = rnd(i * 3) * Math.PI * 2, r = 16 + 70 * rnd(i * 7); const x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.abs(z + 60) < 5 || Math.abs(z) < 4 || Math.abs(x) < 4 || V3(x, 0, z).distanceTo(BAND) < 9 || V3(x, 0, z).distanceTo(STAT) < 6 || V3(x, 0, z).distanceTo(FR) < 4) continue; prop(rnd(i) < 0.6 ? mOak : mOak1, 8 + 4 * rnd(i * 5), x, z, rnd(i) * 6, G, 0, "y"); }
   const lamps = [];
   for (const [x, z] of [[14, 2.2], [30, 2.2], [48, 2.2], [-14, -2.2], [-30, -2.2], [2, 16], [-2, -18], [-2, -34], [12, -3.5], [-10, 14]]) { const lp = prop(mLamp, 4.2, x, z, 0, G, 0, "y"); const b = new THREE.Box3().setFromObject(lp); const c = b.getCenter(V3()); const s = sprite(0xffb060, 0.7, 0.6, true); s.position.set(c.x, b.max.y - 0.2, c.z); G.add(s); lamps.push(point(G, 0xffa050, 14, [c.x, b.max.y - 0.4, c.z], 10)); }
   // the straight path's lampposts (three far ahead on one side, then one left and one right)
@@ -256,7 +257,7 @@ export async function survey(name = "survey") {
 export async function timing(name = "timing") {
   const S = newSet(name, { bg: 0x101a2c, fog: [0x1a2840, 60, 300], env: 0.3, exp: 2.0, far: 600 }); const G = S.g;
   const [mRack, mOak] = await Promise.all(["rack", "oak2"].map(ctx.load)); fixTree(mOak);
-  if (DAY) { await DV.countryside2(G, { seed: 2, cams: [{ p: V3(16, 2.4, 9), l: V3(32, 4.5, -16) }, { p: V3(10.5, 4.6, 0.8), l: V3(8.6, 3.85, -1.6) }, { p: V3(46, 10, 8), l: V3(34, 3, -18) }, { p: V3(18, 6, 16), l: V3(36, 4, -18) }, { p: V3(-10, 12, 40), l: V3(8, 8, -6) }], clear: [[-18, -12, 16, 10], [8, -40, 66, -1]],
+  if (DAY) { await DV.countryside2(G, { S, seed: 2, cams: [{ p: V3(16, 2.4, 9), l: V3(32, 4.5, -16) }, { p: V3(10.5, 4.6, 0.8), l: V3(8.6, 3.85, -1.6) }, { p: V3(46, 10, 8), l: V3(34, 3, -18) }, { p: V3(18, 6, 16), l: V3(36, 4, -18) }, { p: V3(-10, 12, 40), l: V3(8, 8, -6) }], clear: [[-18, -12, 16, 10], [8, -40, 66, -1]],
       hedges: [[[-240, -48], [-40, -48], [-30, -60], [140, -60]], [[-60, -48], [-70, 60]], [[70, -1], [72, 60], [200, 64]], [[-200, 40], [-70, 44]], [[90, -60], [96, -200]]],
       belts: [[[-260, -110], [260, -125]], [[-200, -190], [220, -210]], [[160, -40], [260, 80]], [[-120, 120], [140, 150]]],
       trees: [[-35, -30], [48, 30], [-90, 10], [110, -20], [20, 70], [-140, -80], [130, -90], [-20, 95]],

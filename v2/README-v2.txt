@@ -28,3 +28,8 @@ v2.4 (21 Dec, late): photo-scanned Poly Haven trees, bushes, grass tufts and mos
 big scans needed at runtime), premium rail portal + track + telecom tower (day_rail.js), harbour bridge in real water +
 survey tripod/rover (day_survey.js), smaller cafe table with a rounded rim, ch19 'under' cam shows more Earth limb,
 motion shutter 0.08. Apply with apply_v2.ps1 as before (copies v2/proj over the proj, ph included).
+
+v2.5 (22 Dec): Hammad asked for minimal-to-no trees and bushes, using the maglev film's scenery kit (scenery.js +
+standard.js, ph/trees.dxt5 + trees.json + treeshadow.png, ph/grass_medium_01/02 clumps). Near trees and bushes cut to a
+few (park 46 -> 6), thin far woods on the hills only, scanned grass clumps placed round the camera each frame (look.js
+setScene runs S.late after the camera moves). Old v2.4 vegetation can be shown with &oldveg in the URL.
