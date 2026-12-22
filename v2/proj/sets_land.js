@@ -66,7 +66,7 @@ export async function park(name = "park") {
   else { BX(2.4, 2.2, 2.4, stone(), 0, 1.1, 0, st); BX(2.8, 0.3, 2.8, stone(), 0, 2.35, 0, st);
   { const b = std(0x3a4a48, { roughness: 0.4, metalness: 0.7 }); CY(0.4, 2.2, b, 0, 3.6, 0, st, 16); SP(0.42, b, 0, 5.0, 0, st, 16); CY(0.18, 1.4, b, 0.5, 4.4, 0, st, 8).rotation.z = 0.8; } }
   // trees, lamps, benches, the city around
-  for (let i = 0; i < 46; i++) { if (DAY && i % 8) continue;   // owner 22 Dec: minimal to no trees
+  for (let i = 0; i < 46; i++) { if (DAY && i % 23) continue;   // owner 22 Dec: minimal to no trees
     const a = rnd(i * 3) * Math.PI * 2, r = 16 + 70 * rnd(i * 7); const x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.abs(z + 60) < 5 || Math.abs(z) < 4 || Math.abs(x) < 4 || V3(x, 0, z).distanceTo(BAND) < 9 || V3(x, 0, z).distanceTo(STAT) < 6 || V3(x, 0, z).distanceTo(FR) < 4) continue; prop(rnd(i) < 0.6 ? mOak : mOak1, 8 + 4 * rnd(i * 5), x, z, rnd(i) * 6, G, 0, "y"); }
   const lamps = [];
   for (const [x, z] of [[14, 2.2], [30, 2.2], [48, 2.2], [-14, -2.2], [-30, -2.2], [2, 16], [-2, -18], [-2, -34], [12, -3.5], [-10, 14]]) { const lp = prop(mLamp, 4.2, x, z, 0, G, 0, "y"); const b = new THREE.Box3().setFromObject(lp); const c = b.getCenter(V3()); const s = sprite(0xffb060, 0.7, 0.6, true); s.position.set(c.x, b.max.y - 0.2, c.z); G.add(s); lamps.push(point(G, 0xffa050, 14, [c.x, b.max.y - 0.4, c.z], 10)); }

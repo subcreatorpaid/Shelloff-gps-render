@@ -267,15 +267,15 @@ async function countrysideMin(G, { S, clear = [], hedges = [], trees = [], belts
   G.updateMatrixWorld(true); const MK = grassMask(G, grassSet, cx, cz, 230);
   const terr = (x, z) => MK.y(x, z) ?? hillH(x, z) ?? groundY; const ok = (x, z) => MK.ok(x, z) && !inside(x, z, clear);
   const F = await forest(g, terr, { value: 0 }); let sd = 1;
-  for (const [x, z, s] of trees) if (rr() < 0.25 && !inside(x, z, clear) && (MK.y(x, z) === null || MK.ok(x, z))) F.tree(x, z, s ?? 1, seed * 1000 + sd++);
-  belts.forEach(([a, b]) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / 6); for (let i = 0; i <= n; i++) { const u = i / n, x = a[0] + (b[0] - a[0]) * u + (rr() - 0.5) * 4, z = a[1] + (b[1] - a[1]) * u + (rr() - 0.5) * 5; if (rr() < 0.25 && ok(x, z)) F.tree(x, z, 0.85 + rr() * 0.6, seed * 1000 + sd++); } });
+  for (const [x, z, s] of trees) if (rr() < 0.075 && !inside(x, z, clear) && (MK.y(x, z) === null || MK.ok(x, z))) F.tree(x, z, s ?? 1, seed * 1000 + sd++);
+  belts.forEach(([a, b]) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / 6); for (let i = 0; i <= n; i++) { const u = i / n, x = a[0] + (b[0] - a[0]) * u + (rr() - 0.5) * 4, z = a[1] + (b[1] - a[1]) * u + (rr() - 0.5) * 5; if (rr() < 0.075 && ok(x, z)) F.tree(x, z, 0.85 + rr() * 0.6, seed * 1000 + sd++); } });
   if (false) hedges.forEach((pl) => { for (let j = 0; j < pl.length - 1; j++) { const [ax, az] = pl[j], [bx, bz] = pl[j + 1]; const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / 4);
     for (let i = 0; i < n; i++) { const u = (i + rr() * 0.6) / n, x = ax + (bx - ax) * u, z = az + (bz - az) * u; if (!ok(x, z)) continue; if (rr() < 0.12) F.tree(x, z, 0.8 + rr() * 0.4, seed * 1000 + sd++); else F.bush(x, z, 1.3 + rr() * 1.0, seed * 1000 + sd++); } } });
-  bushes.forEach(([x, z, s = 1]) => { if (rr() < 0.15 && ok(x, z)) F.bush(x, z, 1.1 * s * (0.8 + rr() * 0.6), seed * 1000 + sd++); });
-  if (hills) woods(F, terr, () => 1e9, 9000, 650, 2300); F.plant();
-  await meadow(S || G.userData.S, g, terr, ok);
+  bushes.forEach(([x, z, s = 1]) => { if (rr() < 0.045 && ok(x, z)) F.bush(x, z, 1.1 * s * (0.8 + rr() * 0.6), seed * 1000 + sd++); });
+  if (hills) woods(F, terr, () => 1e9, 2700, 650, 2300); F.plant();
+  await meadow(S || G.userData.S, g, terr, ok, { dens: 0.42 * 0.3 });   // owner 22 Dec 11:30: "keep it 30%"
   // a few stones (fewer than before)
-  const rk = rocks.filter(([x, z], i) => i % 5 === 0 && ok(x, z)); await realPick("rock_moss_set_01", rk.map(([x, z, s = 1]) => [x, terr(x, z) - 0.08 * s, z, s * (0.45 + rr() * 0.6), rr() * 6.28]), g, { tint: 0xc4c8bc });
+  const rk = rocks.filter(([x, z], i) => i % 16 === 0 && ok(x, z)); await realPick("rock_moss_set_01", rk.map(([x, z, s = 1]) => [x, terr(x, z) - 0.08 * s, z, s * (0.45 + rr() * 0.6), rr() * 6.28]), g, { tint: 0xc4c8bc });
   console.log("MINVEG trees+bushes", F.n(), "rocks", rk.length); return g; }
 
 async function countrysideFull(G, { clear = [], hedges = [], trees = [], belts = [], bushes = [], blades = [], rocks = [], hills = true, ground = true, groundY = -0.005, seed = 1, yAt = () => 0, cams = [] } = {}) {
