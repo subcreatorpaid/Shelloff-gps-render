@@ -26,18 +26,30 @@ CO0 = os.path.join(FILM, "ch00-4K.mp4")
 if not os.path.exists(CO0): sys.exit("missing ch00-4K.mp4 (render ch00 first)")
 parts = [os.path.join(WORK, "co.mp4")]
 if not os.path.exists(parts[0]): run("ffmpeg", "-y", "-i", CO0, "-map", "0:v", "-c", "copy", "-t", "24", parts[0])
-# 2. end tail: last frame of ch32 held 6 s so the music can ring out
-tail = os.path.join(WORK, "tail.mp4")
-if not os.path.exists(tail):
-    run("ffmpeg", "-y", "-sseof", "-0.2", "-i", CH[31], "-vf", "tpad=stop_mode=clone:stop_duration=6", "-t", "6", *ENC, tail)
-seq = parts + CH + [tail]
+# 2. end tail: last frame of ch32 held 7 s so the music can ring out (and the second subscribe fits after the last line)
+TAIL = 7.0
+tail0 = os.path.join(WORK, "tail7.mp4")
+if not os.path.exists(tail0):
+    run("ffmpeg", "-y", "-sseof", "-0.2", "-i", CH[31], "-vf", f"tpad=stop_mode=clone:stop_duration={TAIL}", "-t", f"{TAIL}", *ENC, tail0)
+# 2b. subscribe animation (Hammad 22 Dec: in every film), twice: (1) over the last 6.4 s of ch12, the end of the signal-mechanics
+#     section ~35% in (the narration has no pause longer than ~0.7 s, so this is the cleanest section break; bottom left is the die floor),
+#     (2) in the end tail after the last spoken line. Picture via subscribe/add_subscribe.py --nosound on just those two files,
+#     re-encoded with the same settings as the tail so the concat stays a stream copy; the sound is laid into the mix in step 5b.
+SUBD = os.path.join(HERE, "subscribe"); SUB_CH = 12; SUB_LEN = 6.4
+encs = " ".join(x for x in ENC if x != "-an")
+sub_ch = os.path.join(WORK, f"ch{SUB_CH:02d}-sub.mp4"); D_SUB = dur(CH[SUB_CH - 1]); T_SUB1_LOCAL = round(D_SUB - SUB_LEN - 0.05, 2)
+if not os.path.exists(sub_ch): run(sys.executable, os.path.join(SUBD, "add_subscribe.py"), CH[SUB_CH - 1], sub_ch, f"{T_SUB1_LOCAL}", "--nosound", "--enc", encs)
+tail = os.path.join(WORK, "tail7-sub.mp4"); T_SUB2_LOCAL = 0.3
+if not os.path.exists(tail): run(sys.executable, os.path.join(SUBD, "add_subscribe.py"), tail0, tail, f"{T_SUB2_LOCAL}", "--nosound", "--enc", encs)
+CHV = list(CH); CHV[SUB_CH - 1] = sub_ch
+seq = parts + CHV + [tail]
 with open(os.path.join(WORK, "list.txt"), "w") as f:
     for p in seq: f.write(f"file '{p}'\n")
 vid = os.path.join(WORK, "video.mp4")
 run("ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", os.path.join(WORK, "list.txt"), "-map", "0:v", "-c", "copy", vid)
 
 # 3. voice track: chapter audio in place, silence over the cold open and tail
-D = [dur(c) for c in CH]; CO_D = dur(parts[0]); TAIL = 6.0; TOTAL = CO_D + sum(D) + TAIL
+D = [dur(c) for c in CH]; CO_D = dur(parts[0]); TOTAL = CO_D + sum(D) + TAIL
 voice = os.path.join(WORK, "voice.wav")
 inp, fl = [], []
 for i, c in enumerate(CH):
@@ -71,6 +83,15 @@ m = json.loads(r[r.rindex("{"): r.rindex("}") + 1])
 mix = os.path.join(WORK, "mix.wav")
 run("ffmpeg", "-y", "-i", pre, "-af", f"loudnorm=I=-14:TP=-1:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true",
     "-ar", "48000", mix)
+
+# 5b. subscribe sound (click + bell, real recordings, CC0) laid in after the voice levelling, -6 dB, then a -1 dBTP limiter
+T1 = CO_D + sum(D[:SUB_CH - 1]) + T_SUB1_LOCAL; T2 = TOTAL - TAIL + T_SUB2_LOCAL; wav = os.path.join(SUBD, "subscribe-sound.wav")
+mixs = os.path.join(WORK, "mix_sub.wav")
+run("ffmpeg", "-y", "-i", mix, "-i", wav, "-i", wav, "-filter_complex",
+    f"[1:a]aresample=48000,aformat=channel_layouts=stereo,volume=0.5,adelay={int(T1*1000)}:all=1[s1];[2:a]aresample=48000,aformat=channel_layouts=stereo,volume=0.5,adelay={int(T2*1000)}:all=1[s2];"
+    "[0:a][s1][s2]amix=inputs=3:duration=first:normalize=0,alimiter=limit=0.89:level=0[a]", "-map", "[a]", "-ar", "48000", mixs)
+print(f"subscribe at {T1:.2f} s and {T2:.2f} s of {TOTAL:.2f} s")
+mix = mixs
 
 # 6. mux
 out = os.path.join(FILM, "ShellOff-GPS-FULL-4K.mp4")
