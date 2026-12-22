@@ -30,7 +30,7 @@ function lattice(p, x, z, H = 30, { base = 3, col = 0x8a9098, light = true } = {
 
 /* =========================== PARK (1:10, 300 m = 30) =========================== */
 export async function park(name = "park") {
-  const S = newSet(name, { bg: 0x101a2c, fog: [0x1a2840, 140, 460], env: 0.3, exp: 2.0, far: 600 }); const G = S.g;
+  const S = newSet(name, { bg: 0x101a2c, fog: [0x1a2840, 140, 460], env: 0.3, exp: 2.0, far: 600 }); const G = S.g; S.noHills = true;   // city all round: no far hills between buildings
   const [mLamp, mOak, mOak1] = await Promise.all(["streetlamp", "oak2", "oak"].map(ctx.load)); fixTree(mOak);
   flat(600, 600, std(0xffffff, { map: grassTex(90), roughness: 0.95 }), 0, 0, 0, G);
   const grav = std(0xffffff, { map: gravelTex(30), roughness: 0.9 });
@@ -53,8 +53,18 @@ export async function park(name = "park") {
   const roof = new THREE.Mesh(new THREE.ConeGeometry(5.8, 2.6, 8), std(0x2f5a58, { roughness: 0.6, metalness: 0.3 })); roof.position.y = 6.4; bs.add(roof); CY(5.8, 0.25, std(0x3a3430, { roughness: 0.6 }), 0, 5.1, 0, bs, 8);
   point(bs, 0xffb870, 14, [0, 4.6, 0], 9); const bsG = sprite(0xffb870, 3, 0.4, true); bsG.position.y = 4.8; bs.add(bsG);
   // a statue on a plinth (the third landmark)
-  const st = new THREE.Group(); st.position.copy(STAT); G.add(st); BX(2.4, 2.2, 2.4, stone(), 0, 1.1, 0, st); BX(2.8, 0.3, 2.8, stone(), 0, 2.35, 0, st);
-  { const b = std(0x3a4a48, { roughness: 0.4, metalness: 0.7 }); CY(0.4, 2.2, b, 0, 3.6, 0, st, 16); SP(0.42, b, 0, 5.0, 0, st, 16); CY(0.18, 1.4, b, 0.5, 4.4, 0, st, 8).rotation.z = 0.8; }
+  const st = new THREE.Group(); st.position.copy(STAT); G.add(st);
+  if (DAY) { // v2.5: a granite memorial plinth with a bronze armillary sphere (navigation instrument, no figure)
+    const gr = DS.pbr("plastered_wall_03", 1.6, { color: 0xd2ccc2, roughness: 0.8 }), sh = (m) => { m.castShadow = m.receiveShadow = true; return m; };
+    for (const [w, h, y] of [[3.6, 0.25, 0.125], [3.1, 0.25, 0.375], [2.6, 0.12, 0.56], [2.2, 1.9, 1.57], [2.6, 0.14, 2.59], [2.4, 0.16, 2.74]]) sh(DS.wbox(w, h, w, gr, 0, y, 0, st));
+    const pl = DS.pbr("metal_plate", 0.6, { color: 0x6a5232, roughness: 0.4, metalness: 0.85 }); sh(BX(1.2, 0.6, 0.03, pl, 0, 1.6, 1.11, st));
+    const bz = std(0x7a5a34, { roughness: 0.36, metalness: 0.9 }), pat = std(0x51695c, { roughness: 0.55, metalness: 0.5 });
+    sh(CY(0.32, 0.25, pat, 0, 2.95, 0, st, 32)); sh(CY(0.07, 0.9, bz, 0, 3.5, 0, st, 16));
+    const arm = new THREE.Group(); arm.position.y = 4.55; arm.rotation.z = 0.41; st.add(arm); const ring = (r, t, rx, ry, m = bz) => { const q = sh(new THREE.Mesh(new THREE.TorusGeometry(r, t, 12, 96), m)); q.rotation.set(rx, ry, 0); arm.add(q); return q; };
+    ring(1.0, 0.045, 0, 0); ring(1.0, 0.045, Math.PI / 2, 0); ring(0.96, 0.03, Math.PI / 2, Math.PI / 2); ring(0.92, 0.06, Math.PI / 2 - 0.41, 0, pat); ring(0.7, 0.025, Math.PI / 2, 0.6); ring(0.7, 0.025, Math.PI / 2, -0.6);
+    sh(CY(0.025, 2.5, bz, 0, 0, 0, arm, 12)); sh(SP(0.16, std(0x8a6a3e, { roughness: 0.3, metalness: 0.9 }), 0, 0, 0, arm, 24)); }
+  else { BX(2.4, 2.2, 2.4, stone(), 0, 1.1, 0, st); BX(2.8, 0.3, 2.8, stone(), 0, 2.35, 0, st);
+  { const b = std(0x3a4a48, { roughness: 0.4, metalness: 0.7 }); CY(0.4, 2.2, b, 0, 3.6, 0, st, 16); SP(0.42, b, 0, 5.0, 0, st, 16); CY(0.18, 1.4, b, 0.5, 4.4, 0, st, 8).rotation.z = 0.8; } }
   // trees, lamps, benches, the city around
   for (let i = 0; i < 46; i++) { if (DAY && i % 8) continue;   // owner 22 Dec: minimal to no trees
     const a = rnd(i * 3) * Math.PI * 2, r = 16 + 70 * rnd(i * 7); const x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.abs(z + 60) < 5 || Math.abs(z) < 4 || Math.abs(x) < 4 || V3(x, 0, z).distanceTo(BAND) < 9 || V3(x, 0, z).distanceTo(STAT) < 6 || V3(x, 0, z).distanceTo(FR) < 4) continue; prop(rnd(i) < 0.6 ? mOak : mOak1, 8 + 4 * rnd(i * 5), x, z, rnd(i) * 6, G, 0, "y"); }

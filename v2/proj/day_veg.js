@@ -155,7 +155,7 @@ export async function autoDress(S, h, { seed = 3, oaks = [] } = {}) { const G = 
   for (let i = 0; i < 90; i++) { const a = rr() * TAU, r = 170 + rr() * 130; const x = Math.cos(a) * r, z = Math.sin(a) * r; if (clearOf(x, z, 9) && onGrass(x, z) !== null) trees.push([x, z, 0.9 + rr() * 0.8]); }
   for (let i = 0; i < 50; i++) { const a = rr() * TAU, r = 30 + rr() * 140; const x = Math.cos(a) * r, z = Math.sin(a) * r; const y = onGrass(x, z); if (y !== null && clearOf(x, z, 6)) { rr() < 0.5 ? bushes.push([x, z, 1.2, y]) : rocks.push([x, z, 0.6 + rr(), y]); } }
   const minY = Math.min(0, ...grassMeshes.map((m) => new THREE.Box3().setFromObject(m).min.y));
-  return countryside2(G, { S, grass: grassMeshes, seed, hedges: hedges.map(([a, b]) => [a, b]), trees, bushes, rocks: rocks.map(([x, z, s, y]) => [x, z, s * 0.7, y]), blades, hills: true, ground: true, groundY: minY - 0.4, yAt: (x, z) => onGrass(x, z), cams }); }
+  return countryside2(G, { S, grass: grassMeshes, seed, hedges: hedges.map(([a, b]) => [a, b]), trees, bushes, rocks: rocks.map(([x, z, s, y]) => [x, z, s * 0.7, y]), blades, hills: !S.noHills, ground: true, groundY: minY - 0.4, yAt: (x, z) => onGrass(x, z), cams }); }
 
 
 /* ================= v2.4: PHOTO-SCANNED VEGETATION (Poly Haven CC0) =================
@@ -272,7 +272,7 @@ async function countrysideMin(G, { S, clear = [], hedges = [], trees = [], belts
   if (false) hedges.forEach((pl) => { for (let j = 0; j < pl.length - 1; j++) { const [ax, az] = pl[j], [bx, bz] = pl[j + 1]; const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / 4);
     for (let i = 0; i < n; i++) { const u = (i + rr() * 0.6) / n, x = ax + (bx - ax) * u, z = az + (bz - az) * u; if (!ok(x, z)) continue; if (rr() < 0.12) F.tree(x, z, 0.8 + rr() * 0.4, seed * 1000 + sd++); else F.bush(x, z, 1.3 + rr() * 1.0, seed * 1000 + sd++); } } });
   bushes.forEach(([x, z, s = 1]) => { if (rr() < 0.15 && ok(x, z)) F.bush(x, z, 1.1 * s * (0.8 + rr() * 0.6), seed * 1000 + sd++); });
-  woods(F, terr, () => 1e9, 9000, 650, 2300); F.plant();
+  if (hills) woods(F, terr, () => 1e9, 9000, 650, 2300); F.plant();
   await meadow(S || G.userData.S, g, terr, ok);
   // a few stones (fewer than before)
   const rk = rocks.filter(([x, z], i) => i % 5 === 0 && ok(x, z)); await realPick("rock_moss_set_01", rk.map(([x, z, s = 1]) => [x, terr(x, z) - 0.08 * s, z, s * (0.45 + rr() * 0.6), rr() * 6.28]), g, { tint: 0xc4c8bc });
