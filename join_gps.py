@@ -84,11 +84,11 @@ mix = os.path.join(WORK, "mix.wav")
 run("ffmpeg", "-y", "-i", pre, "-af", f"loudnorm=I=-14:TP=-1:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true",
     "-ar", "48000", mix)
 
-# 5b. subscribe sound (click + bell, real recordings, CC0) laid in after the voice levelling, -6 dB, then a -1 dBTP limiter
+# 5b. subscribe sound (click + bell, real recordings, CC0) laid in after the voice levelling: mid-film x1.25 (it sits under voice + music), tail x0.5, then a -1 dBTP limiter
 T1 = CO_D + sum(D[:SUB_CH - 1]) + T_SUB1_LOCAL; T2 = TOTAL - TAIL + T_SUB2_LOCAL; wav = os.path.join(SUBD, "subscribe-sound.wav")
 mixs = os.path.join(WORK, "mix_sub.wav")
 run("ffmpeg", "-y", "-i", mix, "-i", wav, "-i", wav, "-filter_complex",
-    f"[1:a]aresample=48000,aformat=channel_layouts=stereo,volume=0.5,adelay={int(T1*1000)}:all=1[s1];[2:a]aresample=48000,aformat=channel_layouts=stereo,volume=0.5,adelay={int(T2*1000)}:all=1[s2];"
+    f"[1:a]aresample=48000,aformat=channel_layouts=stereo,volume=1.25,adelay={int(T1*1000)}:all=1[s1];[2:a]aresample=48000,aformat=channel_layouts=stereo,volume=0.5,adelay={int(T2*1000)}:all=1[s2];"
     "[0:a][s1][s2]amix=inputs=3:duration=first:normalize=0,alimiter=limit=0.89:level=0[a]", "-map", "[a]", "-ar", "48000", mixs)
 print(f"subscribe at {T1:.2f} s and {T2:.2f} s of {TOTAL:.2f} s")
 mix = mixs
