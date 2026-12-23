@@ -145,15 +145,16 @@ export async function autoDress(S, h, { seed = 3, oaks = [] } = {}) { const G = 
   const clearOf = (x, z, r) => cams.every((c) => segD(x, z, c) > r);
   for (const c of cams) { const f = c.l.clone().sub(c.p); f.y = 0; if (f.lengthSq() < 1e-6) continue; f.normalize(); const sd = V3(-f.z, 0, f.x);
     for (let i = 0; i < 480; i++) { const d = 1 + rr() ** 1.6 * 44, s = (rr() - 0.5) * d * 1.3; const x = c.p.x + f.x * d + sd.x * s, z = c.p.z + f.z * d + sd.z * s; const y = onGrass(x, z); if (y === null) continue;
-      if (d < 28 && [[-1.3, -1.3], [1.3, -1.3], [-1.3, 1.3], [1.3, 1.3]].every(([ox, oz]) => onGrass(x + ox, z + oz) !== null)) blades.push([x - 1.4, z - 1.4, x + 1.4, z + 1.4, 70, y]); if (rr() < 0.035 && clearOf(x, z, 4)) rocks.push([x, z, 0.4 + rr() * 0.8, y]); if (rr() < 0.02 && d > 12 && clearOf(x, z, 6)) bushes.push([x, z, 0.9 + rr() * 0.5, y]); } }
+      if (!MINVEG && d < 28 && [[-1.3, -1.3], [1.3, -1.3], [-1.3, 1.3], [1.3, 1.3]].every(([ox, oz]) => onGrass(x + ox, z + oz) !== null)) blades.push([x - 1.4, z - 1.4, x + 1.4, z + 1.4, 70, y]); if (rr() < 0.035 && clearOf(x, z, 4)) rocks.push([x, z, 0.4 + rr() * 0.8, y]); if (rr() < 0.02 && d > 12 && clearOf(x, z, 6)) bushes.push([x, z, 0.9 + rr() * 0.5, y]); } }
   // hedgerows: a field grid of lines every ~70 m out to 260 m, kept only where they land on grass
   const hedges = [], belts = [];
-  for (let k = -3; k <= 3; k++) for (const ax of [0, 1]) { const seg = []; let run = [];
+  if (!MINVEG) for (let k = -3; k <= 3; k++) for (const ax of [0, 1]) { const seg = []; let run = [];   // v2.5g: hedges/blades are unused in MINVEG, skip their raycasts (ch28 load time)
     for (let t = -260; t <= 260; t += 5.4) { const x = ax ? k * 72 + 9 : t, z = ax ? t : k * 72 + 13; const y = onGrass(x, z); if (y !== null && Math.hypot(x, z) > 28) run.push([x, z]); else { if (run.length > 2) seg.push(run); run = []; } }
     if (run.length > 2) seg.push(run); seg.forEach((r) => { let cur = []; for (const q of r) { if (clearOf(q[0], q[1], 5)) cur.push(q); else { if (cur.length > 2) hedges.push([cur[0], cur[cur.length - 1]]); cur = []; } } if (cur.length > 2) hedges.push([cur[0], cur[cur.length - 1]]); }); }
   for (const [x, z, s] of oaks) if (clearOf(x, z, 9)) trees.push([x, z, s]);
   for (let i = 0; i < 90; i++) { const a = rr() * TAU, r = 170 + rr() * 130; const x = Math.cos(a) * r, z = Math.sin(a) * r; if (clearOf(x, z, 9) && onGrass(x, z) !== null) trees.push([x, z, 0.9 + rr() * 0.8]); }
   for (let i = 0; i < 50; i++) { const a = rr() * TAU, r = 30 + rr() * 140; const x = Math.cos(a) * r, z = Math.sin(a) * r; const y = onGrass(x, z); if (y !== null && clearOf(x, z, 6)) { rr() < 0.5 ? bushes.push([x, z, 1.2, y]) : rocks.push([x, z, 0.6 + rr(), y]); } }
+  console.log("VEGT autodress-scatter", ((performance.now() - T0) / 1000).toFixed(1));
   const minY = Math.min(0, ...grassMeshes.map((m) => new THREE.Box3().setFromObject(m).min.y));
   return countryside2(G, { S, grass: grassMeshes, seed, hedges: hedges.map(([a, b]) => [a, b]), trees, bushes, rocks: rocks.map(([x, z, s, y]) => [x, z, s * 0.7, y]), blades, hills: !S.noHills, ground: true, groundY: minY - 0.4, yAt: (x, z) => onGrass(x, z), cams }); }
 
@@ -257,7 +258,7 @@ function grassMask(G, grassSet, cx, cz, half, N = 2048) { const r = ctx.film.ren
   let n = 0; for (let i = 0; i < N * N; i++) if (buf[i * 4] > 0.5) n++; console.log("GRASSMASK", n, "of", N * N);
   return { ok: (x, z) => { const i = px(x, z); return i >= 0 && buf[i] > 0.5 && buf[i + 3] > 0.5; }, y: (x, z) => { const i = px(x, z); return i >= 0 && buf[i + 3] > 0.5 ? buf[i + 1] : null; } }; }
 async function countrysideMin(G, { S, clear = [], hedges = [], trees = [], belts = [], bushes = [], rocks = [], hills = true, ground = true, groundY = -0.005, seed = 1, grass = [], cams = [] } = {}) {
-  const g = new THREE.Group(); G.add(g); R = 1200 + seed; const grassSet = new Set(grass);
+  const g = new THREE.Group(); G.add(g); R = 1200 + seed; const grassSet = new Set(grass); const TT = performance.now(), lap = (k) => console.log("VEGT", k, ((performance.now() - TT) / 1000).toFixed(1));
   if (ground) { const m = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), photoGrass()); m.rotation.x = -Math.PI / 2; m.position.y = groundY; m.receiveShadow = true; g.add(m); grassSet.add(m); }
   const hillH = (x, z) => { const r = Math.hypot(x, z); if (r < 650 || r > 2400) return null; const a = Math.atan2(-z, x); const h = (Math.sin(a * 5 + 1.3) * 0.5 + 0.5) * 55 + (Math.sin(a * 13 + 0.4) * 0.5 + 0.5) * 22 + (Math.sin(a * 29) * 0.5 + 0.5) * 8; return h * Math.min(1, (r - 650) / 500) * (r > 1900 ? (2400 - r) / 500 : 1) - 0.5; };
   if (hills) { const geo = new THREE.RingGeometry(650, 2400, 160, 12); const P = geo.attributes.position; for (let k = 0; k < P.count; k++) { const x = P.getX(k), y = P.getY(k); P.setZ(k, (hillH(x, -y) ?? -0.5) + 0.5); }
@@ -265,6 +266,7 @@ async function countrysideMin(G, { S, clear = [], hedges = [], trees = [], belts
   // where grass grows: the top surface seen from straight above, over the area the cameras look at
   const pts = cams.flatMap((c) => [c.p, c.l]); const cx = pts.length ? pts.reduce((a, p) => a + p.x, 0) / pts.length : 0, cz = pts.length ? pts.reduce((a, p) => a + p.z, 0) / pts.length : 0;
   G.updateMatrixWorld(true); const MK = grassMask(G, grassSet, cx, cz, 230);
+  lap("mask");
   const terr = (x, z) => MK.y(x, z) ?? hillH(x, z) ?? groundY; const ok = (x, z) => MK.ok(x, z) && !inside(x, z, clear);
   // owner 22 Dec 16:10: grass, bushes and trees in random patches, some big and some small, same overall amount
   const ss = (a, b, v) => Math.min(1, Math.max(0, (v - a) / (b - a))), hsh = (x, z) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v); };
@@ -273,6 +275,7 @@ async function countrysideMin(G, { S, clear = [], hedges = [], trees = [], belts
   let cov = 0; { let n = 0, k = 0; for (let i = 0; i < 6000; i++) { const x = cx + (rr() - 0.5) * 300, z = cz + (rr() - 0.5) * 300; if (!ok(x, z)) continue; n++; k += patchP(x, z); } cov = n ? Math.max(0.08, k / n) : 1; }
   const boost = 1 / cov; console.log("PATCH coverage", cov.toFixed(3));
   const okP = (x, z) => ok(x, z) && inPatch(x, z);
+  lap("forest");
   const F = await forest(g, terr, { value: 0 }); let sd = 1;
   for (const [x, z, s] of trees) if (rr() < 0.075 * boost && inPatch(x, z) && !inside(x, z, clear) && (MK.y(x, z) === null || MK.ok(x, z))) F.tree(x, z, s ?? 1, seed * 1000 + sd++);
   belts.forEach(([a, b]) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / 6); for (let i = 0; i <= n; i++) { const u = i / n, x = a[0] + (b[0] - a[0]) * u + (rr() - 0.5) * 4, z = a[1] + (b[1] - a[1]) * u + (rr() - 0.5) * 5; if (rr() < 0.075 * boost && okP(x, z)) F.tree(x, z, 0.85 + rr() * 0.6, seed * 1000 + sd++); } });
@@ -280,9 +283,11 @@ async function countrysideMin(G, { S, clear = [], hedges = [], trees = [], belts
     for (let i = 0; i < n; i++) { const u = (i + rr() * 0.6) / n, x = ax + (bx - ax) * u, z = az + (bz - az) * u; if (!ok(x, z)) continue; if (rr() < 0.12) F.tree(x, z, 0.8 + rr() * 0.4, seed * 1000 + sd++); else F.bush(x, z, 1.3 + rr() * 1.0, seed * 1000 + sd++); } } });
   bushes.forEach(([x, z, s = 1]) => { if (rr() < 0.045 * boost && okP(x, z)) F.bush(x, z, 1.1 * s * (0.8 + rr() * 0.6), seed * 1000 + sd++); });
   if (hills) woods(F, terr, () => 1e9, 2700, 650, 2300); F.plant();
+  lap("meadow");
   await meadow(S || G.userData.S, g, terr, okP, { dens: Math.min(1, 0.42 * 0.15 * boost), hk: 0.42, color: 0x9ab27c });   // 11:56: shorter, and toned into the ground's green   // owner 22 Dec 11:30: "keep it 30%"
   // a few stones (fewer than before)
   const rk = rocks.filter(([x, z], i) => i % 16 === 0 && ok(x, z)); await realPick("rock_moss_set_01", rk.map(([x, z, s = 1]) => [x, terr(x, z) - 0.08 * s, z, s * (0.45 + rr() * 0.6), rr() * 6.28]), g, { tint: 0xc4c8bc });
+  lap("end");
   console.log("MINVEG trees+bushes", F.n(), "rocks", rk.length); return g; }
 
 async function countrysideFull(G, { clear = [], hedges = [], trees = [], belts = [], bushes = [], blades = [], rocks = [], hills = true, ground = true, groundY = -0.005, seed = 1, yAt = () => 0, cams = [] } = {}) {
