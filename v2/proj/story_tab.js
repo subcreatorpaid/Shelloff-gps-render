@@ -95,7 +95,7 @@ CH[6] = { S: [
   ["atmos", "slice", null, { card: ["300,000 km", "PER SECOND"] }],
   ["line", "side", lnB({ a: 30, b: 0.1, err: 0, txtA: "300 m", txtB: " " }), { card: ["1 µs", "≈ 300 M OF LIGHT"] }],
   ["board", "tcxo", bd("tcxo"), { o: [-4, 2, 0] }],
-  ["orbit", "home", ob({ spheres: 1, extra: 1.2 }), { card: ["+3 km", "FROM 10 µs"] }],
+  ["orbit", "home", ob({ spheres: 1, extra: 1.2 }), { card: ["+3 km", "FROM 10 MICROSECONDS"] }],
   [["street", "corner", st({})], ["orbit", "close", ob({ links: 1, n: 1, extra: 1.2 })]],
   ["street", "phone", st({}), { lab: [["Minutes, not microseconds", LB.phone, 70, -60]] }],
   ["street", "phone", st({}), { f: -8 }],
@@ -424,12 +424,12 @@ CH[32] = { S: [
   ["street", "sky", st({})],
   ["street", "street", st({})],
 ] };
-/* 0  Cold open (v2.1): 6 shots, 24.0 s, no narration, no labels or cards. Music cue A carries it. */
+/* 0  Cold open (v2.1), re-timed v2.6: 6 shots, 26.0 s, voice slot pending (slate in the cold open script), no labels or cards. Music cue A under it. CO5 = open country with the new grass. */
 CH[0] = { S: [
-  ["street", "crane", st({ dot: [-16, -16], acc: 8 }), { cam: { move: "take", keys: [() => ({ p: V3(-20, 28, 4), l: V3(-16, 0, -16), fov: 40 }), () => ({ p: V3(-24, 6, 6), l: V3(-16, 0, -16), fov: 40 })] } }],
+  ["street", "crane", st({ dot: [-16, -16], acc: 8 }), { cam: { move: "take", keys: [() => ({ p: V3(-20, 28, 4), l: V3(-16, 0, -16), fov: 40 }), () => ({ p: V3(-15, 6.5, 6), l: V3(-16, 0.5, -16), fov: 40 })] } }],
   ["orbit", "wide", ob({ links: 1, pulse: 1 }), { cam: { move: "pull", travel: 0.55 } }],
   ["satclose", "hero", (h, t, k) => { h.setOpen(true, Math.min(0.999, Math.max(0.001, ((k ?? 0.5) - 0.25) * 1.6))); h.cut.visible = true; }, { cam: { move: "orbit", arc: 28 } }],
   ["canyon", "high", cn({ bounce: 1 }), { cam: { move: "take", keys: [() => ({ p: V3(-70, 150, 4), l: V3(14, 0, 4), fov: 46 }), () => ({ p: V3(-46, 30, 3), l: V3(16, 14, 1), fov: 54 })] } }],
-  ["atmos", "iono", null, { cam: { move: "push", travel: 0.3 } }],
+  ["rural", "road", ru({}), { cam: { move: "take", keys: [() => ({ p: V3(-52, 1.15, 9.5), l: V3(-20, 1.0, 1), fov: 46 }), () => ({ p: V3(-44, 4.2, 10.5), l: V3(-8, 0.8, 0), fov: 46 })] } }],
   ["street", "stairs", st({ dot: DOT0, acc: 2.5 }), { cam: { move: "take", keys: [(h) => ({ p: V3(h.SX + 0.8, 0.1, h.SZ), l: V3(h.SX - 7, 2.6, h.SZ), fov: 54 }), (h) => ({ p: V3(-13, 1.7, -4), l: V3(DOT0[0], 0.6, DOT0[1]), fov: 48 }), (h) => ({ p: h.cams.phone.p.clone(), l: h.cams.phone.l.clone(), fov: h.cams.phone.fov })] } }],
 ] };

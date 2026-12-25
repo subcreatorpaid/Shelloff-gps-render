@@ -45,7 +45,7 @@ export async function dayify(S, { fog = 4, sunK = 1 } = {}) {
   kill.forEach((o) => (o.visible = false));
   // carry the main ground out to the horizon so the fog meets ground, not an edge
   let gm = null; S.g.traverse((o) => { if (!gm && o.isMesh && o.material && o.material.map && o.material.map.userData.ph && o.material.map.userData.ph.ground && o.geometry.type === "PlaneGeometry" && o.geometry.parameters.width >= 300) gm = o; });
-  if (gm) { const w = gm.geometry.parameters.width; const m = gm.material.clone(); for (const k of ["map", "normalMap", "roughnessMap"]) if (m[k]) { m[k] = m[k].clone(); m[k].repeat.multiplyScalar(12); m[k].needsUpdate = true; } m.map.userData = gm.material.map.userData;
+  if (gm && !S.noFar) { const w = gm.geometry.parameters.width; const m = gm.material.clone(); for (const k of ["map", "normalMap", "roughnessMap"]) if (m[k]) { m[k] = m[k].clone(); m[k].repeat.multiplyScalar(12); m[k].needsUpdate = true; } m.map.userData = gm.material.map.userData;
     const far = new THREE.Mesh(new THREE.PlaneGeometry(w * 12, w * 12), m); far.rotation.x = -Math.PI / 2; far.position.set(gm.position.x, gm.position.y - 0.06, gm.position.z); far.receiveShadow = true; S.g.add(far); }
   if (!sun) { sun = new THREE.DirectionalLight(0xfff1de, 3.2 * sunK); sun.position.set(-55, 85, 42); sun.castShadow = true; S.g.add(sun, sun.target); }
   sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.03;

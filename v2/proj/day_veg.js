@@ -1,6 +1,7 @@
 /* v2.3 PREMIUM COUNTRYSIDE (daylight only) - our own lush grass, hedgerows, rounded tree lines, bushes and soft distant hills.
    Everything is generated here (canvas textures + instanced alpha cards), so it is original, free and light on the T500:
    one InstancedMesh per kind, shared materials, 1K/2K canvases. */
+import { BIOMES, groundGLSL, sward } from "./environment_presets_kit.js";
 import { THREE, V3, canvasTex, rnd, ctx } from "./look.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"; import { forest, woods, meadow, LEAF, fbm } from "./scenery.js"; LEAF.value = 0.62;   // GPS daylight exposure is higher than the maglev film's
 const GLL = new GLTFLoader(); const GC = {}; const phm = (id) => (GC[id] ??= GLL.loadAsync(`ph/${id}/${id}.gltf`));
@@ -225,7 +226,7 @@ async function realPick(id, list, p, { shadow = true, scale = 1, tint } = {}) { 
     I.castShadow = shadow; I.receiveShadow = true; p.add(I); }); }
 
 /* photo ground: the lush macro colour, with the scanned grass texture's detail, normal and roughness on top */
-let PGM; export function photoGrass() { if (PGM) return PGM; const L = new THREE.TextureLoader(); const ld = (id, f, s) => { const t = L.load(`ph/${id}/${f}.jpg`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (s) t.colorSpace = THREE.SRGBColorSpace; return t; };
+let PGM; export function photoGrass() { if (GRASS) return droneGround(); if (PGM) return PGM; const L = new THREE.TextureLoader(); const ld = (id, f, s) => { const t = L.load(`ph/${id}/${f}.jpg`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (s) t.colorSpace = THREE.SRGBColorSpace; return t; };
   const m = new THREE.MeshStandardMaterial({ map: grassTex(), normalMap: ld("sparse_grass", "nor"), roughnessMap: ld("sparse_grass", "rough"), roughness: 1, metalness: 0, color: 0xa6ae96 }); const det = ld("sparse_grass", "diff", 1);
   m.onBeforeCompile = (sh) => { sh.uniforms.det = { value: det };
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vWP;").replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed,1.0)).xyz;");
@@ -236,6 +237,25 @@ let PGM; export function photoGrass() { if (PGM) return PGM; const L = new THREE
       vec3 col = mix(tA.rgb, tB.rgb, 0.42) * (0.84 + 0.26 * n + 0.08 * n2); col *= 0.55 + 0.9 * lum; col = mix(col, dt * vec3(0.95, 1.05, 0.8), 0.18 + 0.2 * n2);
       diffuseColor *= vec4(col, 1.0);`).replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>").replace("vNormalMapUv", "(vWP.xz / 2.4)").replace("vRoughnessMapUv", "(vWP.xz / 2.4)"); };
   m.customProgramCacheKey = () => "photograss"; return (PGM = m); }
+
+/* v2.6 (owner, 25 Dec: "I want the whole film grass to be changed"): the Drone film's ground and grass, unchanged numbers.
+   environment_presets_kit.js is the Drone film's own file (BIOMES, groundGLSL, sward); droneGround() is the open-ground branch of its plains.js terrain
+   shader (day: true, wild: true) on this film's flat grass meshes. ?grass=maglev brings back v2.5, ?grass=<biome> tries another preset. */
+const GQ = new URLSearchParams(globalThis.location?.search ?? "").get("grass"), GRASS = GQ === "maglev" ? null : (GQ && BIOMES[GQ] ? GQ : "pasture");
+const GAIN = 0.62;   // the one adaptation: this film's daylight is exposed higher than the Drone film's, same factor as its trees (LEAF)
+let DGM; function droneGround() { if (DGM) return DGM; const b = BIOMES[GRASS], L = new THREE.TextureLoader(), ld = (f, s) => { const t = L.load(`ph/${b.tex}/${f}.jpg`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ctx.aniso ?? 8; if (s) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, map: ld("diff", 1), normalMap: ld("nor") });
+  m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vW;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvW = (modelMatrix * vec4(position, 1.)).xyz;");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
+      varying vec3 vW;
+#define vWP vW
+      float hs(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hs(i), hs(i+vec2(1,0)), f.x), mix(hs(i+vec2(0,1)), hs(i+vec2(1,1)), f.x), f.y); } float fb(vec2 p){ return .55*vn(p)+.3*vn(p*2.1+7.)+.15*vn(p*4.7+3.); }`)
+      .replace("#include <map_fragment>", `vec2 p = vW.xz; float n = fb(p * .9), nb = fb(p / 13.), nc = fb(p / 90. + 3.); vec2 q2 = mat2(.8,-.6,.6,.8) * p; float dist = length(vW - cameraPosition);
+        vec3 b = mix(texture2D(map, p / ${b.ts.toFixed(2)}).rgb, texture2D(map, q2 / ${(b.ts * 2.7).toFixed(2)}).rgb, .45);
+        ${groundGLSL(b)} diffuseColor.rgb *= b * (.80 + .4 * nb) * ${GAIN.toFixed(3)};`)
+      .replace("#include <normal_fragment_maps>", `{ vec3 nn = texture2D(normalMap, vW.xz / ${b.ts.toFixed(2)}).xyz * 2. - 1.; float fd = 1. - smoothstep(10., 60., length(vW - cameraPosition)); normal = normalize(normal + (viewMatrix * vec4(nn.x, 0., -nn.y, 0.)).xyz * 1.05 * fd); }`)
+      .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.directSpecular *= .15; reflectedLight.indirectSpecular *= .15;"); };
+  m.customProgramCacheKey = () => "droneground-" + GRASS; m.userData.noclamp = true; return (DGM = m); }
 
 /* countryside2: same inputs as countryside, built from scanned assets. cams: [{p,l}] decide what is near (real meshes) and far (impostors). */
 export async function countryside2(G, o = {}) { if (MINVEG) return countrysideMin(G, o); return countrysideFull(G, o); }
@@ -284,7 +304,8 @@ async function countrysideMin(G, { S, clear = [], hedges = [], trees = [], belts
   bushes.forEach(([x, z, s = 1]) => { if (rr() < 0.045 * boost && okP(x, z)) F.bush(x, z, 1.1 * s * (0.8 + rr() * 0.6), seed * 1000 + sd++); });
   if (hills) woods(F, terr, () => 1e9, 2700, 650, 2300); F.plant();
   lap("meadow");
-  await meadow(S || G.userData.S, g, terr, okP, { dens: Math.min(1, 0.42 * 0.15 * boost), hk: 0.42, color: 0x9ab27c });   // 11:56: shorter, and toned into the ground's green   // owner 22 Dec 11:30: "keep it 30%"
+  if (GRASS) { sward(S || G.userData.S, g, terr, ok, BIOMES[GRASS]); g.traverse((o) => { if (o.isInstancedMesh && /^blade-/.test(o.material.customProgramCacheKey?.() ?? "")) o.material.color.setScalar(GAIN); }); }   // v2.6: Drone film grass at its own density, its own thin patches
+  else await meadow(S || G.userData.S, g, terr, okP, { dens: Math.min(1, 0.42 * 0.15 * boost), hk: 0.42, color: 0x9ab27c });   // 11:56: shorter, and toned into the ground's green   // owner 22 Dec 11:30: "keep it 30%"
   // a few stones (fewer than before)
   const rk = rocks.filter(([x, z], i) => i % 16 === 0 && ok(x, z)); await realPick("rock_moss_set_01", rk.map(([x, z, s = 1]) => [x, terr(x, z) - 0.08 * s, z, s * (0.45 + rr() * 0.6), rr() * 6.28]), g, { tint: 0xc4c8bc });
   lap("end");

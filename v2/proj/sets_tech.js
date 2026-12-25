@@ -76,7 +76,7 @@ export async function die(name = "die") {
   // the correlation peak screen at the end of the hall
   const scr = liveTex(1024, 512); const peak = (k = 1, at = 0.6) => scr.paint("p" + k + at, (g, w, h) => { g.fillStyle = "#0b1422"; g.fillRect(0, 0, w, h); g.strokeStyle = "#2a3a50"; g.lineWidth = 2; for (let x = 0; x < w; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
     g.strokeStyle = C.cyan; g.lineWidth = 6; g.beginPath(); for (let x = 0; x <= w; x += 4) { const u = x / w; let y = 0.12 * rnd(Math.floor(x / 4)) ; const d = Math.abs(u - at); if (d < 0.04) y += k * (1 - d / 0.04); g.lineTo(x, h - 40 - y * (h - 100)); } g.stroke(); g.fillStyle = "#8aa0b0"; g.font = "600 34px Inter"; g.fillText("MATCH", 30, 50); });
-  const sp = PL(16, 8, glowT(0xffffff, 0.85, { map: scr }), 0, 7, -15, G); peak(1, 0.6);
+  const sp = PL(16, 8, glowT(0xffffff, 0.85, { map: scr }), 0, 7, -14.4, G); peak(1, 0.6);   // v2.6: 0.6 in front of the wall, was buried in it at some angles
   nlights(G, { sky: 0x4a62a0, ground: 0x182030, hemi: 0.9, sun: 0.6, sunPos: [20, 40, 30], ext: 60, amb: 0.08 });
   spot(G, 0xffd8b0, 1400, [-10, 30, 20], [0, 0, 0], { angle: 0.6, pen: 1 }); point(G, 0x5bb4d6, 120, [0, 8, 0], 40);
   haze(G, 14, [-40, 40, 1, 10, -14, 14], 0x8fa8c8, 10, 0.03);

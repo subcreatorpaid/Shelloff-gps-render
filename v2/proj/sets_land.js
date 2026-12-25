@@ -187,7 +187,7 @@ function ease3(t) { return t * t * (3 - 2 * t); }
 
 /* =========================== RURAL: an empty road, no towers =========================== */
 export async function rural(name = "rural") {
-  const S = newSet(name, { bg: 0x0e1628, fog: [0x18243a, 80, 420], env: 0.28, exp: 2.0, far: 900 }); const G = S.g;
+  const S = newSet(name, { bg: 0x0e1628, fog: [0x18243a, 80, 420], env: 0.28, exp: 2.0, far: 900 }); const G = S.g; S.noFar = true;   // v2.6: the fields dip below road level; the asphalt horizon plane showed through as grey slabs
   const [mHatch, mOak, mPhone] = await Promise.all(["hatch", "oak2", "phone"].map(ctx.load)); fixTree(mOak); fixCars(mHatch, null);
   // rolling ground: a displaced plane
   const geo = new THREE.PlaneGeometry(1200, 1200, 120, 120); geo.rotateX(-Math.PI / 2); const pos = geo.attributes.position;
