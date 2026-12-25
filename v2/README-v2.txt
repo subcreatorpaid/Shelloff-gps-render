@@ -42,3 +42,9 @@ town under the atmosphere, park, phone tables, control room), ch/houses_kit.js, 
 Tone changed everywhere, so ALL 33 parts render again: apply_v2.ps1, render_v28.ps1, then join_gps.py with GPS_FILM=...\v2.8.
 Before rendering: every proj\timing\chNN.json "dur" must equal its audio\chNN.wav length + 0.6 s (the laptop holds its own aligned timings for
 ch23, 24, 29-32; apply_v2 does not carry timing files except ch00). Test ch18, ch22 and ch04 at 4K for speed and graphics memory (4 GB card) first.
+
+v2.9 (25 Dec, Hammad: "Use the haze for far away scenes to save some time", "Keeping the quality premium"): haze on the far parts of every outdoor set
+(story.js DAYOPT, day_street.js). Faster without changing the picture: unused depth-of-field pass off, shadows and contact shadows once per frame
+instead of once per shutter sample (look.js, so.js), building parts joined (batch.js), street trees in two weights (ph/*_near, *_far, tools/bake_trees.mjs).
+Street frame: 132 M triangles per sample before, 16 M now. Off switches for a test: &fulltrees, &nojoin, &blurk=1. Satellite: bare aluminium panels inside.
+ALL 33 parts render with this version.

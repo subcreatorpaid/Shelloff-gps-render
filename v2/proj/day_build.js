@@ -34,7 +34,7 @@ function sheet(g, mat, L, y0, y1, off, ry, cols, fl, seed) { const geo = new THR
   const m = new THREE.Mesh(geo, mat); m.position.set(Math.sin(ry) * off, (y0 + y1) / 2, Math.cos(ry) * off); m.rotation.y = ry; m.receiveShadow = true; g.add(m); return m; }
 const FH = 3.4, G0 = 4.6;
 export function building(p, { x, z, w, d, floors, face, facing = 1, seed = 1, awning = 0x3a4a46, lod = 0 }) {
-  lazy(); if (!face.userData.lift) { face.userData.lift = 1; face.color.multiplyScalar(1.45); face.envMapIntensity = 1.35; } const H = G0 + floors * FH, g = new THREE.Group(); g.position.set(x, 0, z); p.add(g); const K = new Kit(g), sd = Math.abs(x * 0.37 + z * 0.71 + seed * 3.3), R = (i) => rnd(sd + i * 7.7), st = Math.floor(R(1) * 3);   // 0 single sash with lintels, 1 wide bays between piers, 2 paired windows with bands
+  lazy(); if (!face.userData.lift) { face.userData.lift = 1; face.color.multiplyScalar(1.45); face.envMapIntensity = 1.35; } const H = G0 + floors * FH, g = new THREE.Group(); g.userData.still = true; g.position.set(x, 0, z); p.add(g); const K = new Kit(g), sd = Math.abs(x * 0.37 + z * 0.71 + seed * 3.3), R = (i) => rnd(sd + i * 7.7), st = Math.floor(R(1) * 3);   // 0 single sash with lintels, 1 wide bays between piers, 2 paired windows with bands
   const bay = [2.7, 4.2, 3.3][st], pier = [1.25, 0.8, 0.95][st], rec = 0.34, sill = [1.05, 0.8, 1.0][st], head = [0.55, 0.45, 0.5][st];
   const GM = gl("w" + st, { panes: [2, 3, 2][st], transom: [0.52, 0.8, 0.72][st] }), trim = st === 1 ? stoneD : stoneM;
   K.box(dkM, w - 2 * rec - 0.1, H - 0.2 - G0, d - 2 * rec - 0.1, 0, (H - 0.2 + G0) / 2, 0); K.box(dkM, w - 6, G0, d - 6, 0, G0 / 2, 0);
@@ -72,7 +72,7 @@ export function building(p, { x, z, w, d, floors, face, facing = 1, seed = 1, aw
 const AW = {}, S_LAMP = S(0x2a2e32, { metalness: 0.6, roughness: 0.4 }), TANK = new THREE.CylinderGeometry(1.75, 1.85, 3.6, 28), TOP = new THREE.ConeGeometry(2.05, 1.2, 28), HOOP = new THREE.TorusGeometry(1.83, 0.03, 6, 48);
 
 /* curtain-wall tower: unitised panels with depth, slab edges, fins, a real lobby and crown */
-export function glassTower(p, { x, z, w, d, h }) { lazy(); const g = new THREE.Group(); g.position.set(x, 0, z); p.add(g); const K = new Kit(g), sd = Math.abs(x * 0.31 + z * 0.17), fh = 3.8, L0 = 6.2, nf = Math.floor((h - L0) / fh), top = L0 + nf * fh, GM = gl("c" + (Math.floor(rnd(sd) * 3)), { curtain: true, panes: 1, transom: 0.26, tint: [0x7f97aa, 0x8aa0a8, 0x6f879c][Math.floor(rnd(sd) * 3)], frame: 0x3a4046, lit: 0.05 });
+export function glassTower(p, { x, z, w, d, h }) { lazy(); const g = new THREE.Group(); g.userData.still = true; g.position.set(x, 0, z); p.add(g); const K = new Kit(g), sd = Math.abs(x * 0.31 + z * 0.17), fh = 3.8, L0 = 6.2, nf = Math.floor((h - L0) / fh), top = L0 + nf * fh, GM = gl("c" + (Math.floor(rnd(sd) * 3)), { curtain: true, panes: 1, transom: 0.26, tint: [0x7f97aa, 0x8aa0a8, 0x6f879c][Math.floor(rnd(sd) * 3)], frame: 0x3a4046, lit: 0.05 });
   K.box(dkM, w - 1.6, L0 + 0.2, d - 5.5, 0, L0 / 2, 0); K.box(dkM, w - 0.5, top - L0, d - 0.5, 0, (top + L0) / 2, 0);
   const alu = S(0x8b939a, { metalness: 0.75, roughness: 0.35 }), spand = S(0x39424b, { metalness: 0.5, roughness: 0.35 });
   for (let f = 0; f < 4; f++) { const ry = f * Math.PI / 2, L = f % 2 ? d : w, off = (f % 2 ? w : d) / 2, cs = Math.cos(ry), sn = Math.sin(ry), nb = Math.round(L / 1.6), bw = L / nb; const at = (mat, a, b, c, u, y, o) => K.box(mat, a, b, c, u * cs + o * sn, y, -u * sn + o * cs, ry);

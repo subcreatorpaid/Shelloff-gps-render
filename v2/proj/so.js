@@ -103,7 +103,10 @@ export function contactShadows(film, { strength = 0.85 } = {}) {
   ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: W > 2000 ? 12 : 6, rings: 2, samples: 12 });
   film.A.insertPass(ao, 1);
   const orig = ao.render.bind(ao), hidden = [];
-  ao.render = (...args) => { film.scene.traverse((o) => { if (o.visible && (o.userData.noAO || /^blade-/.test(o.name) || o.isSprite || (o.isMesh && !o.userData.solid && [].concat(o.material).some((m) => m && (m.transparent || m.alphaTest > 0))))) { hidden.push(o); o.visible = false; } });
+  // v2.9: when the film sets film.aoFresh each frame, the contact shadows are worked out once per frame and reused for the other shutter samples
+  ao.render = (...args) => { if (film.aoFresh === false) { const [r, wb, rb] = args, to = ao.renderToScreen ? null : wb; ao.copyMaterial.uniforms.tDiffuse.value = rb.texture; ao.copyMaterial.blending = THREE.NoBlending; ao.renderPass(r, ao.copyMaterial, to);
+      ao.blendMaterial.uniforms.intensity.value = ao.blendIntensity; ao.blendMaterial.uniforms.tDiffuse.value = ao.pdRenderTarget.texture; ao.renderPass(r, ao.blendMaterial, to); return; }
+    if (film.aoFresh) film.aoFresh = false; film.scene.traverse((o) => { if (o.visible && (o.userData.noAO || /^blade-/.test(o.name) || o.isSprite || (o.isMesh && !o.userData.solid && [].concat(o.material).some((m) => m && (m.transparent || m.alphaTest > 0))))) { hidden.push(o); o.visible = false; } });
     orig(...args); for (const o of hidden) o.visible = true; hidden.length = 0; };
   return (focus, k = 0.06) => { ao.enabled = k > 0; if (!k) return; ao.updateGtaoMaterial({ radius: Math.max(1e-6, focus * k), distanceExponent: 1.5, thickness: 1, scale: 1, samples: 12 }); };
 }

@@ -21,6 +21,8 @@ function wplane(w, d, mat, x, y, z, p) { const g = new THREE.PlaneGeometry(w, d)
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 const GL = new GLTFLoader(); const gcache = {};
 const ph = (id) => (gcache[id] ??= GL.loadAsync(`ph/${id}/${id}.gltf`));
+/* a scanned tree in two weights (made by tools/bake_trees.mjs): near keeps every leaf with fewer triangles, far has fewer, larger leaves. look.js picks one per shot */
+export const treeLod = (id) => (gcache[id + "+"] ??= Promise.all(["near", "far"].map((l) => GL.loadAsync(`ph/${id}/${id}_${l}.gltf`))).then((v) => { const g = new THREE.Group(); g.userData.lod = true; v.forEach((m) => g.add(m.scene)); v[1].scene.visible = false; return { scene: g }; }));
 function place(m, x, z, ry = 0, s = 1, p, y = 0) { const o = m.scene.clone(true); o.scale.setScalar(s); o.rotation.y = ry; o.position.set(x, y, z); o.traverse((c) => { if (c.isMesh) { c.castShadow = c.receiveShadow = true; } }); p.add(o); return o; }
 
 import { building, glassTower } from "./day_build.js"; export { building, glassTower };   // v2.8
@@ -100,7 +102,7 @@ export function telecomTower(p, x, y, z, H = 22, base = 3.4) {
   g.userData.top = V3(x, y + py + 1.8, z); return g; }
 
 export async function dayStreet(name = "dayStreet") {
-  const S = newSet(name, { bg: 0x9fb4cc, fog: [0xc4d2e0, 260, 1400], env: 1.0, exp: 1.0, far: 900 }); const G = S.g;
+  const S = newSet(name, { bg: 0x9fb4cc, fog: [0xc4d2e0, 90, 640], env: 1.0, exp: 1.0, far: 900 }); const G = S.g;
   const hdr = await loadSky(); ensureGTAO(); skyAnim(S, hdr);
   const sun = new THREE.DirectionalLight(0xfff1de, 3.2); sun.position.set(-60, 90, 50); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); const sc = sun.shadow.camera; sc.left = sc.bottom = -110; sc.right = sc.top = 110; sc.near = 1; sc.far = 300; sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.03; sun.target.position.set(-10, 0, -5); G.add(sun, sun.target);
   G.add(new THREE.HemisphereLight(0xcfe0ff, 0x5a5048, 0.35));
@@ -131,7 +133,7 @@ export async function dayStreet(name = "dayStreet") {
   wplane(800, 800, pbr("asphalt_02", 6, { color: 0x8a8a8a }), 0, -3.3, 0, G);
   const host = blocks[1]; const TW = telecomTower(G, host.position.x - 2, host.userData.H + 0.5, host.position.z + 1, 20); const towerTop = TW.userData.top;
   // street furniture: real models
-  const [lamp, hyd, seat, plant, manh, treeA, treeB, barrier] = await Promise.all(["street_lamp_02", "fire_hydrant", "modular_street_seating", "planter_box_01", "water_manhole_cover", "jacaranda_tree", "island_tree_01", "concrete_road_barrier"].map(ph));
+  const [lamp, hyd, seat, plant, manh, treeA, treeB, barrier] = await Promise.all(["street_lamp_02", "fire_hydrant", "modular_street_seating", "planter_box_01", "water_manhole_cover", "jacaranda_tree", "island_tree_01", "concrete_road_barrier"].map((id) => (/_tree/.test(id) && !Q.has("fulltrees") ? treeLod(id) : ph(id))));
   hyd.scene.traverse((o) => { if (/_aged/.test(o.name)) o.visible = false; });   // the file holds two hydrants
   const mPhone = await ctx.load("phone");
   const mLamp = await ctx.load("streetlamp"); for (const x of [-48, -30, -14, 14, 30, 48]) for (const s of [-1, 1]) prop(mLamp, 7, x, s * 7.7, s > 0 ? -Math.PI / 2 : Math.PI / 2, G, 0.15, "y");

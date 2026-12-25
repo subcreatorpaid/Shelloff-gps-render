@@ -8,6 +8,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { Film, V3, canvasTex, rnd } from "/kit/lib/engine.js";
 import { moveCam } from "./moves.js";
+import { joinStill } from "./batch.js";
 import { Q, FPS, W, H, OS, samples, overlay, clampHighlights, sharpTextures, finalGrade, contactShadows } from "./so.js";
 export { THREE, V3, canvasTex, rnd, Q, FPS, W, H, OS, RoundedBoxGeometry };
 
@@ -184,12 +185,21 @@ export const darkness = (fn) => (dark = fn);
 export function run(shots, { grade = { cool: 0.02, contrast: 0.05 }, extra, sfx = [], beds = {} } = {}) {
   order = shots.slice().sort((a, b) => a.t - b.t); order[0].t = Math.min(order[0].t, 0);
   for (let i = 0; i < order.length; i++) order[i].t1 = i + 1 < order.length ? order[i + 1].t : ctx.DUR;
+  if (!Q.has("nojoin")) for (const s of Object.values(SETS)) joinStill(s.g);   // v2.9: building parts drawn together
   for (const s of Object.values(SETS)) shadows(s.g);
   clampHighlights(ctx.scene, 0.18); sharpTextures(ctx.scene, ctx.film.renderer); finalGrade(ctx.film, !Q.has("aces") ? { cool: 0.018, contrast: 0.85 } : grade);
-  const scene = ctx.scene, film = ctx.film; let cur = null; const ao = Q.has("noao") ? null : contactShadows(film, { strength: 1.1 });   // v2.8: the car film's contact shadows
+  const scene = ctx.scene, film = ctx.film; let cur = null;
+  // v2.9 speed, no change to the picture: the depth-of-field pass has had zero blur since v2.3 but still drew the whole scene; shadows are drawn once per frame, not once per shutter sample
+  if (!BLUR_K) film.dof.enabled = false; film.renderer.shadowMap.autoUpdate = false;
+  // scanned trees: every shot uses the full or the light version for its whole length, picked from the closest the camera gets
+  const lodW = new THREE.Vector3(); function setLod(S, s) { S.lods ??= (() => { const L = []; S.g.traverse((o) => { if (o.userData.lod) L.push(o); }); return L; })(); if (!S.lods.length) return;
+    const pts = [s.a.p, (s.b || s.a).p]; if (s.mv) for (const k of [0, 0.25, 0.5, 0.75, 1]) pts.push(moveCam(s.mv, s.a, k, s.mo || {}).p); const reach = s.do || s.mv === "take" ? 48 : 26;
+    for (const o of S.lods) { o.getWorldPosition(lodW); const near = Math.min(...pts.map((p) => Math.hypot(p.x - lodW.x, p.y - lodW.y - 3, p.z - lodW.z))) < reach; o.children[0].visible = near; o.children[1].visible = !near; } }
+  let lodS = null; const ao = Q.has("noao") ? null : contactShadows(film, { strength: 1.1 });   // v2.8: the car film's contact shadows
   function setScene(t) {
     let i = order.length - 1; while (i > 0 && order[i].t > t) i--; const s = order[i], S = SETS[s.set];
     if (cur !== S) { for (const x of Object.values(SETS)) x.g.visible = x === S; cur = S; }
+    if (lodS !== s) { lodS = s; setLod(S, s); }
     const v = Object.assign({}, S.view, s.view || {});
     scene.background = new THREE.Color(v.bg); scene.fog = v.fog ? new THREE.Fog(...v.fog) : null; scene.environmentIntensity = v.env; film.renderer.toneMappingExposure = v.exp * (Q.has("aces") ? 1 : v.fog || v.dayBg ? 1.12 : 1.1);
     const lk = span(t, s.t, s.t1), k = s.move === "take" ? ease(lk) : s.move === "hold" ? 0 : 0.55 * lk + 0.45 * ease(lk);
@@ -200,6 +210,7 @@ export function run(shots, { grade = { cool: 0.02, contrast: 0.05 }, extra, sfx 
     if (s.orbit) { const ang = lerp(s.orbit[0], s.orbit[1], k); c.p.sub(c.l).applyAxisAngle(V3(0, 1, 0), ang).add(c.l); }
     for (const fn of S.anims) fn(t, s, k);
     if (s.do) s.do(t, k, c);
+    if (scene.fog && S.day) { const up = Math.max(0, c.p.y - 12); scene.fog.near += up; scene.fog.far += up; }   // haze lies along the ground: a look straight down stays clear
     const f = film.aim(c, { maxFar: v.far });
     for (const fn of S.late ?? []) fn(t, s);   // v2.5: camera-following meadow grass updates after the camera moves
     if (ao) ao(f, v.aoK ?? 0.10);
@@ -207,7 +218,7 @@ export function run(shots, { grade = { cool: 0.02, contrast: 0.05 }, extra, sfx 
     return { focus: s.focus ?? ff, blur: (fk == null ? (s.blur ?? 0.0006) : 0.0024) * BLUR_K };   // owner: less blur (19 Dec)
   }
   window.GUI = { fps: FPS, duration: ctx.DUR, width: W, height: H, ready: false, audio: { shots: order.map((s) => ({ t: s.t, t1: s.t1, set: s.set, bed: s.bed })), sfx, beds, mp3: ctx.T.mp3 },
-    seek: async (t) => { film.frame(t, setScene); setScene(t); O.update(t, dark(t)); updateLabels(t); if (extra) extra(t); },
+    seek: async (t) => { film.renderer.shadowMap.needsUpdate = film.aoFresh = true; film.frame(t, setScene); setScene(t); O.update(t, dark(t)); updateLabels(t); if (extra) extra(t); },
     // v2.1 pre-4K gate: camera + overlays only (no render), returns the boxes of every visible pill, card and the handle in 1920x1080 px
     probe: (t) => { setScene(t); O.update(t, dark(t)); updateLabels(t); const R = (e) => { const r = e.getBoundingClientRect(), z = e.closest(".so, #lb") ? 1 : 1; return [r.left * z, r.top * z, r.right * z, r.bottom * z]; };
       const vis = (e) => +getComputedStyle(e).opacity > 0.5 && e.getBoundingClientRect().width > 0;

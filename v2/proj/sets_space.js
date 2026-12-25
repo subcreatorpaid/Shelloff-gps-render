@@ -27,7 +27,8 @@ export function buildSat(p, { s = 1, open = false, wings = 1, v2 = false } = {})
   const foil = v2 ? satMats().foil : std(0xffffff, { map: foilTex, roughness: 0.35, metalness: 0.85 }), dark = std(0x1c2128, { roughness: 0.5, metalness: 0.4 });
   const bus = new THREE.Group(); g.add(bus);
   if (!open) RB(1.0, 1.1, 1.0, foil, 0, 0, 0, bus, 0.04);
-  else { RB(1.0, 1.1, 0.06, foil, 0, 0, -0.47, bus, 0.02); RB(0.06, 1.1, 1.0, foil, -0.47, 0, 0, bus, 0.02); RB(1.0, 0.06, 1.0, foil, 0, 0.52, 0, bus, 0.02); RB(1.0, 0.06, 1.0, foil, 0, -0.52, 0, bus, 0.02);
+  else { const wall = (...a) => { const m = RB(...a), P = m.geometry.attributes.position, N = m.geometry.attributes.normal, U = m.geometry.attributes.uv; for (let i = 0; i < P.count; i++) { const x = Math.abs(N.getX(i)), y = Math.abs(N.getY(i)), z = Math.abs(N.getZ(i)); const [u, v] = z >= x && z >= y ? [P.getX(i), P.getY(i)] : x >= y ? [P.getZ(i), P.getY(i)] : [P.getX(i), P.getZ(i)]; U.setXY(i, u + 0.5, v + 0.5); } return m; };   // v2.9: foil keeps its real size on every side (it was stretched into streaks on the thin walls)
+    wall(1.0, 1.1, 0.06, foil, 0, 0, -0.47, bus, 0.02); wall(0.06, 1.1, 1.0, foil, -0.47, 0, 0, bus, 0.02); wall(1.0, 0.06, 1.0, foil, 0, 0.52, 0, bus, 0.02); wall(1.0, 0.06, 1.0, foil, 0, -0.52, 0, bus, 0.02);
     const eg = glowT(C.orange, 1.6); for (const [w, h, d, x, y, z] of [[0.02, 1.1, 0.02, 0.5, 0, 0.5], [0.02, 1.1, 0.02, 0.5, 0, -0.5], [0.02, 1.1, 0.02, -0.5, 0, 0.5], [0.02, 0.02, 1.0, 0.5, 0.55, 0], [0.02, 0.02, 1.0, 0.5, -0.55, 0], [1.0, 0.02, 0.02, 0, 0.55, 0.5], [1.0, 0.02, 0.02, 0, -0.55, 0.5]]) BX(w, h, d, eg, x, y, z, bus);
     BX(0.9, 0.9, 0.9, std(0x141a24, { roughness: 0.8, side: THREE.BackSide }), 0, 0, 0, bus); }
   BX(0.9, 0.05, 0.9, steel(0x7d848c), 0, 0.58, 0, bus);
