@@ -40,7 +40,7 @@ export async function dayify(S, { fog = 4, sunK = 1 } = {}) {
       if (m.emissiveMap && m.emissiveIntensity > 0 && !m.userData.dayed) { m.emissiveIntensity = 0; m.userData.dayed = true; }
       // warm "lit window" panels (night look) become daylight glass
       if (m.isMeshStandardMaterial && !m.map && !m.userData.dayed && m.emissiveIntensity > 0.3) { const hsl = {}; m.emissive.getHSL(hsl); if (hsl.h > 0.04 && hsl.h < 0.14 && hsl.s > 0.4) o.material = DAYGLASS; } }
-    else if (o.isSprite && o.material && o.material.blending === THREE.AdditiveBlending) o.material.opacity *= 0.35;
+    else if (o.isSprite && o.material && o.material.blending === THREE.AdditiveBlending) { const c = o.material.color; if (c.r > c.b * 1.8) o.visible = false; else o.material.opacity *= 0.35; }   // v2.8: street lamps are off in daylight
   });
   kill.forEach((o) => (o.visible = false));
   // carry the main ground out to the horizon so the fog meets ground, not an edge

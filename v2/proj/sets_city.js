@@ -49,11 +49,11 @@ export function drawMap(tex, { dot = [0, 0], acc = 4, head = null, view = [0, 0]
     g.fillStyle = "#101a2a"; g.fillRect(0, 0, w, h);
     if (blank) { g.strokeStyle = "rgba(90,110,140,.18)"; g.lineWidth = 2; for (let k = 0; k < w; k += 60) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k, h); g.stroke(); } for (let k = 0; k < h; k += 60) { g.beginPath(); g.moveTo(0, k); g.lineTo(w, k); g.stroke(); } }
     if (!blank) {
-    g.fillStyle = "#1a2638"; for (const [x0, z0, x1, z1] of [[-60, -60, -8, -8], [8, -60, 60, -8], [-60, 8, -8, 60], [8, 8, 60, 60]]) { rr(g, X(x0) + 4, Y(z0) + 4, (x1 - x0) * scale - 8, (z1 - z0) * scale - 8, 10); g.fill(); }
-    g.fillStyle = "#223249"; for (let i = 0; i < 18; i++) { const x = -56 + (i % 6) * 18 + (i % 6 > 2 ? 10 : 0), z = -56 + Math.floor(i / 6) * 40; if (Math.abs(x) < 10 || Math.abs(z) < 10) continue; g.fillRect(X(x), Y(z), 12 * scale, 14 * scale); }
-    g.fillStyle = "#3a4656"; g.fillRect(0, Y(-7), w, 14 * scale); g.fillRect(X(-6), 0, 12 * scale, h);
+    g.fillStyle = "#1f3048"; for (const [x0, z0, x1, z1] of [[-60, -60, -8, -8], [8, -60, 60, -8], [-60, 8, -8, 60], [8, 8, 60, 60]]) { rr(g, X(x0) + 4, Y(z0) + 4, (x1 - x0) * scale - 8, (z1 - z0) * scale - 8, 10); g.fill(); }
+    g.fillStyle = "#2a3f5c"; for (let i = 0; i < 18; i++) { const x = -56 + (i % 6) * 18 + (i % 6 > 2 ? 10 : 0), z = -56 + Math.floor(i / 6) * 40; if (Math.abs(x) < 10 || Math.abs(z) < 10) continue; g.fillRect(X(x), Y(z), 12 * scale, 14 * scale); }
+    g.fillStyle = "#4c5c70"; g.fillRect(0, Y(-7), w, 14 * scale); g.fillRect(X(-6), 0, 12 * scale, h);
     g.fillStyle = "#56637a"; g.fillRect(0, Y(-0.25), w, 0.5 * scale);
-    g.fillStyle = "#26492f"; rr(g, X(20), Y(14), 26 * scale, 22 * scale, 14); g.fill();
+    g.fillStyle = "#2d5a3a"; rr(g, X(20), Y(14), 26 * scale, 22 * scale, 14); g.fill();
     g.fillStyle = "#9aa6b4"; g.font = "600 26px Inter"; g.fillText("MAIN AVE", X(-48), Y(2.5)); g.save(); g.translate(X(3), Y(-40)); g.rotate(Math.PI / 2); g.fillText("5TH ST", 0, 0); g.restore();
     }
     if (route) { g.strokeStyle = C.cyan; g.lineWidth = 12; g.lineCap = "round"; g.beginPath(); route.forEach(([x, z], i) => (i ? g.lineTo(X(x), Y(z)) : g.moveTo(X(x), Y(z)))); g.stroke(); }
@@ -71,7 +71,7 @@ export function makeMapPhone(mPhone, p, len = 0.147) {
   const ph = mPhone.scene.clone(true); const g = new THREE.Group(); p.add(g); g.add(ph);
   { const b = new THREE.Box3().setFromObject(ph), s = b.getSize(V3()); ph.scale.multiplyScalar(len / Math.max(s.x, s.y, s.z)); const c = new THREE.Box3().setFromObject(ph).getCenter(V3()); ph.position.sub(c); }
   const tex = liveTex(540, 1170); tex.repeat.set(2.0, 1); tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  ph.traverse((o) => { if (o.isMesh && /Screen/i.test(o.material.name || o.name)) o.material = glowT(0xffffff, 0.75, { map: tex }); });
+  ph.traverse((o) => { if (o.isMesh && /Screen/i.test(o.material.name || o.name)) o.material = glowT(0xffffff, 1.5, { map: tex }); });
   drawMap(tex, {}); return { g, tex, map: (o) => drawMap(tex, o) };
 }
 

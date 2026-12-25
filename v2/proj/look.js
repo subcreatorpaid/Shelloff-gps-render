@@ -8,7 +8,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { Film, V3, canvasTex, rnd } from "/kit/lib/engine.js";
 import { moveCam } from "./moves.js";
-import { Q, FPS, W, H, OS, samples, overlay, clampHighlights, sharpTextures, finalGrade } from "./so.js";
+import { Q, FPS, W, H, OS, samples, overlay, clampHighlights, sharpTextures, finalGrade, contactShadows } from "./so.js";
 export { THREE, V3, canvasTex, rnd, Q, FPS, W, H, OS, RoundedBoxGeometry };
 
 export const C = { navy: "#0E1A30", panel: "#18243C", cyan: "#30C0D0", teal: "#205060", orange: "#FF7030", white: "#F2F2F0" };
@@ -32,6 +32,7 @@ export async function setup(ch) {
   const DUR = Math.ceil((T.dur ?? T.words[T.words.length - 1].e + 1.1) * FPS) / FPS;
   const film = new Film({ canvas: document.getElementById("gl"), width: W, height: H, fps: FPS, duration: DUR,
     look: { samples, shutter: 0.08, bloom: 0.16, bloomThreshold: 0.95, vignette: 0.3, grain: 0.018, aberration: 0.0002 } });   // v2.3: shorter shutter, crisp motion
+  if (!Q.has("aces")) film.renderer.toneMapping = THREE.AgXToneMapping;
   const loader = new GLTFLoader(); const cache = {};
   const load = (n) => (cache[n] ??= loader.loadAsync(`models/${n}/scene.gltf`));
   Object.assign(ctx, { ch, T, wt, we, L, DUR, film, scene: film.scene, load,
@@ -184,13 +185,13 @@ export function run(shots, { grade = { cool: 0.02, contrast: 0.05 }, extra, sfx 
   order = shots.slice().sort((a, b) => a.t - b.t); order[0].t = Math.min(order[0].t, 0);
   for (let i = 0; i < order.length; i++) order[i].t1 = i + 1 < order.length ? order[i + 1].t : ctx.DUR;
   for (const s of Object.values(SETS)) shadows(s.g);
-  clampHighlights(ctx.scene, 0.18); sharpTextures(ctx.scene, ctx.film.renderer); finalGrade(ctx.film, grade);
-  const scene = ctx.scene, film = ctx.film; let cur = null;
+  clampHighlights(ctx.scene, 0.18); sharpTextures(ctx.scene, ctx.film.renderer); finalGrade(ctx.film, !Q.has("aces") ? { cool: 0.018, contrast: 0.85 } : grade);
+  const scene = ctx.scene, film = ctx.film; let cur = null; const ao = Q.has("noao") ? null : contactShadows(film, { strength: 1.1 });   // v2.8: the car film's contact shadows
   function setScene(t) {
     let i = order.length - 1; while (i > 0 && order[i].t > t) i--; const s = order[i], S = SETS[s.set];
     if (cur !== S) { for (const x of Object.values(SETS)) x.g.visible = x === S; cur = S; }
     const v = Object.assign({}, S.view, s.view || {});
-    scene.background = new THREE.Color(v.bg); scene.fog = v.fog ? new THREE.Fog(...v.fog) : null; scene.environmentIntensity = v.env; film.renderer.toneMappingExposure = v.exp;
+    scene.background = new THREE.Color(v.bg); scene.fog = v.fog ? new THREE.Fog(...v.fog) : null; scene.environmentIntensity = v.env; film.renderer.toneMappingExposure = v.exp * (Q.has("aces") ? 1 : v.fog || v.dayBg ? 1.12 : 1.1);
     const lk = span(t, s.t, s.t1), k = s.move === "take" ? ease(lk) : s.move === "hold" ? 0 : 0.55 * lk + 0.45 * ease(lk);
     const b = s.b || s.a; let c = { p: s.a.p.clone().lerp(b.p, k), l: s.a.l.clone().lerp(b.l, k), fov: lerp(s.a.fov, b.fov, k) }, fk = null;
     // v2.3 (owner, 21 Dec): a phone close-up holds still for its first ~40%, then the move starts
@@ -201,6 +202,7 @@ export function run(shots, { grade = { cool: 0.02, contrast: 0.05 }, extra, sfx 
     if (s.do) s.do(t, k, c);
     const f = film.aim(c, { maxFar: v.far });
     for (const fn of S.late ?? []) fn(t, s);   // v2.5: camera-following meadow grass updates after the camera moves
+    if (ao) ao(f, v.aoK ?? 0.10);
     const ff = fk == null ? f : c.p.distanceTo(c.l) * (0.45 + 0.55 * fk);
     return { focus: s.focus ?? ff, blur: (fk == null ? (s.blur ?? 0.0006) : 0.0024) * BLUR_K };   // owner: less blur (19 Dec)
   }

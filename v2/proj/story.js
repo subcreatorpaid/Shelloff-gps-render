@@ -61,7 +61,7 @@ export function make(T) {
     run(shots, {});
   };
 }
-const GROUND = new Set(["street", "park", "highway", "canyon", "survey", "line", "rural", "house", "timing", "station"]);
+const GROUND = new Set(["street", "park", "highway", "canyon", "survey", "line", "rural", "house", "timing", "station", "atmos"]);
 function mk([set, camKey, st, x = {}], t, t1, rep) {
   const h = H[set]; const c = typeof camKey === "string" ? h.cams[camKey] : camKey(h);
   if (!c) throw new Error(`no cam ${set}.${camKey}`);

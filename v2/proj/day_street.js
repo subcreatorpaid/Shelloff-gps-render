@@ -1,5 +1,6 @@
 /* PREMIUM DAYLIGHT PILOT - the street corner with the subway exit (metres).
    Poly Haven CC0: HDRI sky + PBR textures + street props; real geometry for facades (recessed windows, glass, frames, storefronts). */
+import { Q } from "./so.js";
 import { THREE, V3, ctx, std, BX, CY, SP, RB, PL, tube, sprite, prop, newSet, glowT, ringM, C, rnd, canvasTex, liveTex, steel, lerp } from "./look.js";
 import { loadSky, ensureGTAO, skyAnim } from "./day.js";
 import { makeMapPhone } from "./sets_city.js";
@@ -22,12 +23,13 @@ const GL = new GLTFLoader(); const gcache = {};
 const ph = (id) => (gcache[id] ??= GL.loadAsync(`ph/${id}/${id}.gltf`));
 function place(m, x, z, ry = 0, s = 1, p, y = 0) { const o = m.scene.clone(true); o.scale.setScalar(s); o.rotation.y = ry; o.position.set(x, y, z); o.traverse((c) => { if (c.isMesh) { c.castShadow = c.receiveShadow = true; } }); p.add(o); return o; }
 
+import { building, glassTower } from "./day_build.js"; export { building, glassTower };   // v2.8
 /* a city block of real-looking buildings along one street edge: facade material, window grid with recessed glass and frames, storefronts */
 const glassM = new THREE.MeshStandardMaterial({ color: 0x7d93a6, metalness: 0.9, roughness: 0.07, envMapIntensity: 1.0, emissive: 0x222e3a, emissiveIntensity: 0.5 }); glassM.userData.noclamp = true;
 const ROOF = pbr("asphalt_02", 3, { color: 0x8a8c90 });
 const frameM = new THREE.MeshStandardMaterial({ color: 0x2a2d31, metalness: 0.7, roughness: 0.35 });
 const shopGlass = new THREE.MeshStandardMaterial({ color: 0x2a3a44, metalness: 0.6, roughness: 0.05, transparent: true, opacity: 0.85, envMapIntensity: 1.4 }); shopGlass.userData.noclamp = true;
-export function building(p, { x, z, w, d, floors, face, facing = 1, seed = 1, awning = 0x3a4a46 }) {
+function buildingOld(p, { x, z, w, d, floors, face, facing = 1, seed = 1, awning = 0x3a4a46 }) {
   const H = 4.6 + floors * 3.4; const g = new THREE.Group(); g.position.set(x, 0, z); p.add(g);
   wbox(w, H, d, face, 0, H / 2, 0, g); for (const s of [-1, 1]) { wbox(w + 0.3, 0.9, 0.3, face, 0, H + 0.45, s * (d / 2), g); wbox(0.3, 0.9, d, face, s * (w / 2), H + 0.45, 0, g); }
   wbox(w - 0.2, 0.05, d - 0.2, ROOF, 0, H + 0.03, 0, g);   // parapet + roof membrane
@@ -53,7 +55,7 @@ export function building(p, { x, z, w, d, floors, face, facing = 1, seed = 1, aw
 /* a curtain-wall glass tower: reflective glass, vertical mullions, floor spandrel bands, a setback crown */
 const curtainM = new THREE.MeshStandardMaterial({ color: 0x8aa0b4, metalness: 0.9, roughness: 0.06, emissive: 0x2c3c4e, emissiveIntensity: 0.55 }); curtainM.userData.noclamp = true;
 const spandM = new THREE.MeshStandardMaterial({ color: 0x353a40, metalness: 0.25, roughness: 0.6 });
-export function glassTower(p, { x, z, w, d, h }) { const g = new THREE.Group(); g.position.set(x, 0, z); p.add(g);
+function glassTowerOld(p, { x, z, w, d, h }) { const g = new THREE.Group(); g.position.set(x, 0, z); p.add(g);
   const core = BX(w, h, d, curtainM, 0, h / 2, 0, g); core.castShadow = core.receiveShadow = true;
   const M4 = new THREE.Matrix4(); const step = 1.6; const pts = [];
   for (let u = -w / 2; u <= w / 2 + 0.01; u += step) { pts.push([u, d / 2 + 0.06, 0]); pts.push([u, -d / 2 - 0.06, 0]); }
@@ -117,19 +119,20 @@ export async function dayStreet(name = "dayStreet") {
   RD.marks(G, yel, Y, [-1, 1].flatMap((s) => [[s * 105.5, -0.13, 187, 0.11], [s * 105.5, 0.13, 187, 0.11], [-0.13, s * 106.5, 0.11, 187], [0.13, s * 106.5, 0.11, 187]]));
   RD.marks(G, paint, Y, [-1, 1].flatMap((s) => [...Array.from({ length: 9 }, (_, i) => [(i - 4) * 1.22, s * 8.9, 0.6, 3.0]), ...Array.from({ length: 11 }, (_, i) => [s * 7.9, (i - 5) * 1.2, 3.0, 0.6]), [-s * 11.2, s * 3.45, 0.45, 6.2], [-s * 2.95, -s * 12.2, 5.0, 0.45]]));   // ladder crosswalks and stop lines
   // buildings around the intersection
-  const faces = [pbr("concrete_tile_facade", 3), pbr("red_brick_03", 2.4), pbr("rectangular_facade_tiles_02", 3), pbr("plastered_wall_03", 3)];
+  const faces = [pbr("concrete_tile_facade", 3, { color: 0xffffff }), pbr("red_brick_03", 2.4), pbr("rectangular_facade_tiles_02", 3), pbr("plastered_wall_03", 3)];
   const blocks = [];
   for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { let x0 = sx * 10; for (let i = 0; i < 5; i++) { const w = 14 + 8 * rnd(i * 3 + sx + sz * 7); const fl = 4 + Math.floor(9 * rnd(i * 5 + sx * 3 + sz)); const cx = x0 + sx * w / 2;
     blocks.push(building(G, { x: cx, z: sz * (12 + 9), w, d: 18, floors: fl, face: faces[(i + (sx + 1) + (sz + 1) * 2) % 4], facing: -sz, seed: i, awning: [0x3a4a46, 0x5a3a30, 0x2e3a4c][i % 3] })); x0 += sx * (w + 0.6); } }
   // second and third rows of buildings behind the corner blocks and along the cross street, then a distant city ring (no empty horizon)
   for (const sz of [-1, 1]) for (let r = 0; r < 2; r++) for (let i = -6; i <= 6; i++) { const w = 16 + 8 * rnd(i * 9 + r + sz), x = i * 26 + 6 * rnd(i + r * 3), fl = 5 + Math.floor(14 * rnd(i * 4 + r * 7 + sz * 3));
-    if (Math.abs(x) < 14) continue; building(G, { x, z: sz * (44 + r * 26), w, d: 20, floors: fl, face: faces[(((i + r) % 4) + 4) % 4], facing: -sz, awning: [0x3a4a46, 0x5a3a30, 0x2e3a4c][(i + 6) % 3] }); }
+    if (Math.abs(x) < 14) continue; building(G, { x, z: sz * (44 + r * 26), w, d: 20, floors: fl, face: faces[(((i + r) % 4) + 4) % 4], facing: -sz, awning: [0x3a4a46, 0x5a3a30, 0x2e3a4c][(i + 6) % 3], lod: 1 }); }
   { const ringM2 = faces.map((f) => { const m = f.clone(); m.userData.tile = 6; m.color = new THREE.Color(0x9aa0a6); return m; });
-    for (let i = 0; i < 70; i++) { const a = (i / 70) * Math.PI * 2, r = 170 + 70 * rnd(i * 3), w = 18 + 20 * rnd(i), hh = 25 + 70 * rnd(i * 5) ** 1.5; const b = wbox(w, hh, w, ringM2[i % 4], Math.cos(a) * r, hh / 2, Math.sin(a) * r, G); b.castShadow = false; } }
+    for (let i = 0; i < 70; i++) { const a = (i / 70) * Math.PI * 2, r = 170 + 70 * rnd(i * 3), w = 18 + 20 * rnd(i), hh = 25 + 70 * rnd(i * 5) ** 1.5; building(G, { x: Math.cos(a) * r, z: Math.sin(a) * r, w, d: w, floors: Math.max(4, Math.round((hh - 4.6) / 3.4)), face: ringM2[i % 4], facing: Math.sin(a) > 0 ? -1 : 1, seed: i, lod: 2 }); } }
   wplane(800, 800, pbr("asphalt_02", 6, { color: 0x8a8a8a }), 0, -3.3, 0, G);
   const host = blocks[1]; const TW = telecomTower(G, host.position.x - 2, host.userData.H + 0.5, host.position.z + 1, 20); const towerTop = TW.userData.top;
   // street furniture: real models
   const [lamp, hyd, seat, plant, manh, treeA, treeB, barrier] = await Promise.all(["street_lamp_02", "fire_hydrant", "modular_street_seating", "planter_box_01", "water_manhole_cover", "jacaranda_tree", "island_tree_01", "concrete_road_barrier"].map(ph));
+  hyd.scene.traverse((o) => { if (/_aged/.test(o.name)) o.visible = false; });   // the file holds two hydrants
   const mPhone = await ctx.load("phone");
   const mLamp = await ctx.load("streetlamp"); for (const x of [-48, -30, -14, 14, 30, 48]) for (const s of [-1, 1]) prop(mLamp, 7, x, s * 7.7, s > 0 ? -Math.PI / 2 : Math.PI / 2, G, 0.15, "y");
   const mHvac = await ctx.load("hvac"); for (const b of blocks) { prop(mHvac, 3.2, b.position.x + 3, b.position.z - 2, 0, G, b.userData.H + 0.05); prop(mHvac, 2.4, b.position.x - 4, b.position.z + 3, 1.57, G, b.userData.H + 0.05); }
@@ -164,9 +167,9 @@ export async function dayStreet(name = "dayStreet") {
   const oneBeam = (i, f, to = dot.position) => { showBeams(true, 0, to); beams.forEach((b, j) => { if (j !== i) b.m.visible = b.sp.visible = false; }); const b = beams[i]; const A = skyPts[i], B = to.clone().setY(1.2); b.sp.position.copy(A).lerp(B, f); const d = B.clone().sub(A); const E = A.clone().lerp(B, f); b.m.position.copy(A).add(E).multiplyScalar(0.5); b.m.scale.set(1, Math.max(0.01, d.length() * f), 1); };
   // the phone, resting on the bench, its map live
   // a small cafe table on the sidewalk; the phone lies on it, map up
-  { const tm = std(0x2c3036, { metalness: 0.7, roughness: 0.35 }); { const top = pbr("wood_planks_grey", 0.5, { color: 0x9a8a78, roughness: 0.6 }); top.userData.noclamp = true; const tp = CY(0.34, 0.03, top, -15, 0.743, -10.4, G, 64); tp.castShadow = tp.receiveShadow = true; const rim = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.017, 12, 96), tm); rim.rotation.x = Math.PI / 2; rim.position.set(-15, 0.743, -10.4); rim.castShadow = true; G.add(rim); }   // v2.4: smaller top with a rounded metal rim, soft edge in close-ups   // v2.3: a wood bistro top with a metal rim, not a plain grey disc CY(0.035, 0.72, tm, -15, 0.37, -10.4, G, 12); CY(0.26, 0.03, tm, -15, 0.015, -10.4, G, 32);
-    }
   const phone = makeMapPhone(mPhone, G, 0.16); phone.g.position.set(-15.12, 0.766, -10.52); phone.g.rotation.set(-Math.PI / 2, 0, 0.35 + Math.PI);
+  // v2.8: four different tables, each seen from its own side; the chapter picks one, so the phone never sits in the same picture twice in a row
+  const PT = (await import("./detail_sets.js")).phoneTable(G, phone.g.position, (parseInt((Q.get("ch") || "0").replace(/\D/g, "")) || 0) % 4); phone.g.rotation.z += PT; const PV = (x, y, z) => V3(x, y, z).applyAxisAngle(V3(0, 1, 0), PT);
   // v2.1 upgrade 1: soft #CFE0FF bounce under the corner awnings (fill only, no shadows), so storefronts and the sidewalk read under the sun + HDRI key
   for (const [x, z] of [[-14, -17.5], [-5, -17.5], [-14, 0.5]]) { const L = new THREE.PointLight(0xcfe0ff, 6, 11, 2); L.position.set(x, 3.0, z); G.add(L); }
   // ch17 horizon mask dome: the half of the sky a receiver at the corner can hear; the horizon ring marks where the Earth cuts it off
@@ -185,7 +188,7 @@ export async function dayStreet(name = "dayStreet") {
     crane: { p: V3(-34, 22, 16), l: V3(-8, 0, -8), fov: 40 },
     over: { p: V3(-3, 150, -2), l: V3(-8, 0, -8.6), fov: 16 },
     sky: { p: V3(-9, 1.5, -6), l: V3(-30, 40, -60), fov: 60, fixed: true },   // looking straight up: only a gentle push, never swung
-    phone: { p: phone.g.position.clone().add(V3(-0.06, 0.17, -0.3)), l: phone.g.position.clone().add(V3(0, 0.01, 0.06)), fov: 44 },
+    phone: { p: phone.g.position.clone().add(PV(-0.06, 0.17, -0.3)), l: phone.g.position.clone().add(PV(0, 0.01, 0.06)), fov: 44 },
     top: { p: V3(SX - 6.5, 1.7, SZ + 0.4), l: V3(SX + 1.5, -1.2, SZ), fov: 50 },
     aerial: { p: V3(-62, 42, 1), l: V3(-8, 0, -8), fov: 40 },
     tower: { p: towerTop.clone().add(V3(14, 4, 18)), l: towerTop.clone().add(V3(0, -3, 0)), fov: 40 },

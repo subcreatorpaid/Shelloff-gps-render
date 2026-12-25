@@ -2,6 +2,7 @@
    orbit: the Earth (radius 10 = 6,371 km, so 1 unit = 637 km) and the GPS constellation at 20,200 km up (radius 41.7), 6 planes at 55 degrees.
    satclose: one satellite up close, cut open, with its atomic clocks.   atmos: a slice through the sky above a city (layers exaggerated).
    Satellites are drawn far bigger than scale so they can be seen (said in the description). */
+import { satMats, dressSat } from "./detail_sets.js";
 import { THREE, V3, canvasTex, rnd, C, ctx, std, glow, RB, BX, CY, SP, flat, tube, sprite, prop, place, rr, newSet, cutM, clamp01, span, sm, lerp, Q,
   PL, glowT, nlights, spot, point, steel, warmGrey, ringM, textPlane, haze, brushedM } from "./look.js";
 
@@ -23,7 +24,7 @@ export const starsTex = canvasTex(2048, 1024, (g, w, h) => { const gr = g.create
    local units: bus 1 = 2.5 m. Earth-facing side is -y. open: cut the side panel to show the clocks. */
 export function buildSat(p, { s = 1, open = false, wings = 1, v2 = false } = {}) {
   const g = new THREE.Group(); g.scale.setScalar(s); p.add(g);
-  const foil = v2 ? std(0xc9a04a, { bumpMap: crinkleTex, bumpScale: 1.4, roughness: 0.32, metalness: 0.85 }) : std(0xffffff, { map: foilTex, roughness: 0.35, metalness: 0.85 }), dark = std(0x1c2128, { roughness: 0.5, metalness: 0.4 });
+  const foil = v2 ? satMats().foil : std(0xffffff, { map: foilTex, roughness: 0.35, metalness: 0.85 }), dark = std(0x1c2128, { roughness: 0.5, metalness: 0.4 });
   const bus = new THREE.Group(); g.add(bus);
   if (!open) RB(1.0, 1.1, 1.0, foil, 0, 0, 0, bus, 0.04);
   else { RB(1.0, 1.1, 0.06, foil, 0, 0, -0.47, bus, 0.02); RB(0.06, 1.1, 1.0, foil, -0.47, 0, 0, bus, 0.02); RB(1.0, 0.06, 1.0, foil, 0, 0.52, 0, bus, 0.02); RB(1.0, 0.06, 1.0, foil, 0, -0.52, 0, bus, 0.02);
@@ -31,7 +32,7 @@ export function buildSat(p, { s = 1, open = false, wings = 1, v2 = false } = {})
     BX(0.9, 0.9, 0.9, std(0x141a24, { roughness: 0.8, side: THREE.BackSide }), 0, 0, 0, bus); }
   BX(0.9, 0.05, 0.9, steel(0x7d848c), 0, 0.58, 0, bus);
   // radiator panels (brushed metal, not white)
-  for (const z of [-0.505, 0.505]) if (!open || z < 0) BX(0.7, 0.8, 0.012, brushedM(0x9aa0a8, { roughness: 0.62, metalness: 0.45 }), 0, 0.05, z, bus);
+  for (const z of [-0.505, 0.505]) if (!open || z < 0) BX(0.7, 0.8, 0.012, v2 ? satMats().osr : brushedM(0x9aa0a8, { roughness: 0.62, metalness: 0.45 }), 0, 0.05, z, bus);
   // Earth-facing antenna panel: 12 helix elements in two rings
   const ant = new THREE.Group(); ant.position.y = -0.58; g.add(ant); BX(0.95, 0.04, 0.95, dark, 0, 0, 0, ant);
   const helixM = steel(0xc8ccd0, { roughness: 0.3 });
@@ -40,10 +41,11 @@ export function buildSat(p, { s = 1, open = false, wings = 1, v2 = false } = {})
   // small dish + boom
   CY(0.02, 0.25, steel(), 0.38, 0.7, 0.3, g, 8); const dish = new THREE.Mesh(new THREE.SphereGeometry(0.16, 24, 8, 0, Math.PI * 2, 0, 0.9), std(0x9aa0a6, { roughness: 0.4, metalness: 0.5, side: THREE.DoubleSide })); dish.position.set(0.38, 0.86, 0.3); dish.rotation.x = Math.PI; g.add(dish);
   // solar wings on a boom (along x)
-  const cell = std(0xffffff, { map: cellTex, roughness: 0.55, metalness: 0.35 });
+  const cell = v2 ? satMats().cell : std(0xffffff, { map: cellTex, roughness: 0.55, metalness: 0.35 });
   const wingG = new THREE.Group(); g.add(wingG);
-  for (const sx of [-1, 1]) { CY(0.025, 0.7, steel(), sx * 0.85, 0, 0, wingG, 8).rotation.z = Math.PI / 2;
+  for (const sx of [-1, 1]) { if (!(v2 && open && sx > 0)) CY(0.025, 0.7, steel(), sx * 0.85, 0, 0, wingG, 8).rotation.z = Math.PI / 2;
     for (let k = 0; k < 3; k++) { const x = sx * (1.3 + k * 0.95); BX(0.9, 0.02, 1.7, cell, x, 0, 0, wingG); BX(0.92, 0.03, 0.03, steel(0x8d949c), x, 0, 0.86, wingG); BX(0.92, 0.03, 0.03, steel(0x8d949c), x, 0, -0.86, wingG); } }
+  if (v2) dressSat(g, wingG, ant, open);   // v2.8
   wingG.scale.x = wings;
   // the clocks (shown when open): three physics packages and a timing unit
   const clocks = new THREE.Group(); g.add(clocks); clocks.visible = open;
@@ -122,7 +124,7 @@ function starPoints(G, R = 880, n = 6000) { const pos = new Float32Array(n * 3),
 
 /* =========================== ORBIT =========================== */
 export async function orbit(name = "orbit") {
-  const S = newSet(name, { bg: 0x03060d, fog: null, env: 0.2, exp: 2.7, far: 2000 }); const G = S.g;
+  const S = newSet(name, { bg: 0x03060d, fog: null, env: 0.2, exp: 2.7, far: 2000, aoK: 0 }); const G = S.g;
   const [mEarth] = await Promise.all(["earth"].map(ctx.load));
   const E = DAY ? premiumEarth(G, mEarth) : earth(G, mEarth, 0.8);
   G.add(new THREE.Mesh(new THREE.SphereGeometry(900, 48, 24), new THREE.MeshBasicMaterial({ map: starsTex, side: THREE.BackSide, fog: false, color: DAY ? 0x2a2f3a : 0xffffff })));
@@ -197,16 +199,16 @@ export async function satclose(name = "satclose") {
     spot(G, 0x9ab8f0, 6, [-4, 2, 3], [0, 0, 0], { angle: 0.5, pen: 1 }); }
   // peel: a foil door on the +z face, hinged at its -x edge, with the thin orange edge glow
   const door = new THREE.Group(); door.position.set(-0.5, 0, 0.51); cut.add(door); door.visible = false;
-  { const dm = std(0xc9a04a, { bumpMap: crinkleTex, bumpScale: 1.4, roughness: 0.32, metalness: 0.85 }); const pnl = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.1, 0.03), dm); pnl.position.x = 0.5; door.add(pnl);
+  { const dm = satMats().foil; const pnl = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.1, 0.03), dm); pnl.position.x = 0.5; door.add(pnl);
     for (const [w, h, x, y] of [[1.0, 0.012, 0.5, 0.55], [1.0, 0.012, 0.5, -0.55], [0.012, 1.1, 1.0, 0], [0.012, 1.1, 0.0, 0]]) { const e = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.034), edgeGlow); e.position.set(x, y, 0); door.add(e); } }   // thin orange glow on the cut edges only
   const setPeel = (k) => { door.visible = k > 0 && k < 1; door.rotation.y = -1.9 * k; };
   // the signal leaving: rings going down toward Earth, a cone of light
-  const cone = new THREE.Mesh(new THREE.ConeGeometry(14, 40, 48, 1, true), new THREE.MeshBasicMaterial({ color: C.cyan, transparent: true, opacity: 0.05, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); cone.position.y = -20.8; G.add(cone);
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(14, 40, 48, 1, true), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { c: { value: new THREE.Color(C.cyan) } }, vertexShader: "varying vec3 n, v; varying float h; void main(){ vec4 q = modelViewMatrix * vec4(position, 1.); n = normalMatrix * normal; v = -q.xyz; h = uv.y; gl_Position = projectionMatrix * q; }", fragmentShader: "varying vec3 n, v; varying float h; uniform vec3 c; void main(){ float f = abs(dot(normalize(n), normalize(v))); float a = .34 * smoothstep(0., .30, f) * (.35 + .65 * f) * smoothstep(0., .8, h) * smoothstep(1., .93, h) * smoothstep(.3, 3., length(v)); gl_FragColor = vec4(c * a, a); }" })); cone.position.y = -20.8; G.add(cone);
   const setOpen = (o, k = 1) => { sat.visible = !o; cut.visible = o; setPeel(o ? k : 0); };
   const cams = { hero: { p: V3(3.6, 1.2, 4.2), l: V3(0, -0.2, 0), fov: 40 }, under: { p: V3(1.2, -3.2, 2.4), l: V3(0, -0.3, 0), fov: 46 }, wide: { p: V3(9, 3, 11), l: V3(0, -1.5, 0), fov: 40 },
     inside: { p: V3(1.9, 0.35, 0.9), l: V3(0.15, 0.05, 0), fov: 38 }, clocks: { p: V3(1.15, 0.3, 0.55), l: V3(0.15, 0.1, -0.05), fov: 36 }, earthward: { p: V3(0.8, 1.8, 1.4), l: V3(-0.2, -8, -1), fov: 52 },
     hero2: { p: V3(2.8, -0.6, 3.4), l: V3(0, 0.1, 0), fov: 38 }, clocks2: { p: V3(1.35, 0.4, 0.95), l: V3(0.15, 0.1, -0.05), fov: 34 }, beam: { p: V3(-1.6, -2.4, 1.2), l: V3(0, -6, 0), fov: 48 }, peel: { p: V3(1.8, 0.6, 2.0), l: V3(0.15, 0.05, 0), fov: 36 } };
-  if (DAY) { cams.hero = cams.hero2; cams.clocks = cams.clocks2; cams.earthward = cams.beam; cams.inside = cams.peel;
+  if (DAY) { cams.hero = cams.hero2; cams.clocks = cams.clocks2; cams.earthward = { p: V3(2.9, 1.5, 3.7), l: V3(0.1, -2.3, -0.2), fov: 48 }; cams.inside = cams.peel;
     cams.under = { p: V3(3.0, 0.1, 3.9), l: V3(-0.3, -0.6, 0), fov: 46 };   // v2.4: tilted down so the limb fills the lower half   // v2.3: from below-side so Earth's limb fills the back of the frame, never a black void
     cams.wide = { p: V3(5.4, 1.4, 6.6), l: V3(0, -1.2, 0), fov: 40 }; }   // v2.3: closer, the satellite reads bigger over the planet
   return { S, G, sat, cut, setOpen, setPeel, cone, cams, M: cut.userData.M, W: (v) => cut.localToWorld(v.clone()) };
@@ -214,28 +216,27 @@ export async function satclose(name = "satclose") {
 
 /* =========================== ATMOS: a cut slab of sky over a city (heights exaggerated, layers labelled by chapters) ===========================
    x across (80), z depth (24); ground top at y = 0; lower atmosphere 0-4; ionosphere 10-17; the satellite at the top left. */
+const dotTex = () => canvasTex(64, 64, (g, w, h) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 31); r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.45, "rgba(255,255,255,.9)"); r.addColorStop(1, "rgba(255,255,255,0)"); g.clearRect(0, 0, w, h); g.fillStyle = r; g.fillRect(0, 0, w, h); });
 export async function atmos(name = "atmos") {
   const S = newSet(name, { bg: 0x070d1a, fog: null, env: 0.25, exp: 2.2, far: 600 }); const G = S.g;
-  G.add(new THREE.Mesh(new THREE.SphereGeometry(500, 48, 24), new THREE.MeshBasicMaterial({ map: starsTex, side: THREE.BackSide, fog: false })));
+  G.add(new THREE.Mesh(new THREE.SphereGeometry(330, 48, 24), new THREE.MeshBasicMaterial({ color: 0x08111f, side: THREE.BackSide, fog: false })));
+  { const q = [], c = []; for (let i = 0; i < 2600; i++) { const u = rnd(i * 1.7) * 2 - 1, a = rnd(i * 3.9) * 6.2832, r = Math.sqrt(1 - u * u), b = 0.25 + 0.75 * rnd(i * 7.7) ** 4; q.push(310 * r * Math.cos(a), 310 * u, 310 * r * Math.sin(a)); c.push(b, b, b * 1.05); } const sg = new THREE.BufferGeometry(); sg.setAttribute("position", new THREE.Float32BufferAttribute(q, 3)); sg.setAttribute("color", new THREE.Float32BufferAttribute(c, 3)); G.add(new THREE.Points(sg, new THREE.PointsMaterial({ size: 0.75, map: dotTex(), vertexColors: true, transparent: true, depthWrite: false, fog: false }))); }
   const Wd = 80, Dp = 24;
   // ground block: city at night on top, strata on the cut faces with the orange glowing edge
   const cityTex = canvasTex(2048, 616, (g, w, h) => { g.fillStyle = "#1c2230"; g.fillRect(0, 0, w, h); for (let i = 0; i < 5000; i++) { const x = rnd(i) * w, y = rnd(i * 3) * h; const d = Math.exp(-(((x - w * 0.5) / (w * 0.22)) ** 2) - (((y - h * 0.5) / (h * 0.6)) ** 2)); if (rnd(i * 7) > d * 1.2) continue; g.fillStyle = rnd(i * 5) < 0.8 ? "rgba(255,190,110,.9)" : "rgba(160,200,255,.9)"; g.fillRect(x, y, 2, 2); }
     g.strokeStyle = "rgba(255,180,100,.35)"; g.lineWidth = 2; for (let i = 0; i < 40; i++) { g.beginPath(); g.moveTo(rnd(i * 9) * w, 0); g.lineTo(rnd(i * 13) * w, h); g.stroke(); } });
   const strata = canvasTex(1024, 256, (g, w, h) => { const cs = ["#3a3530", "#4a4038", "#5a4a3c", "#3e3a36"]; let y = 0; for (let i = 0; y < h; i++) { const t = 30 + 50 * rnd(i); g.fillStyle = cs[i % 4]; g.fillRect(0, y, w, t); y += t; } g.strokeStyle = "#ff7030"; g.lineWidth = 10; g.strokeRect(0, 0, w, h); });
-  const top = new THREE.Mesh(new THREE.PlaneGeometry(Wd, Dp), std(0xffffff, { map: cityTex, emissive: 0xffffff, emissiveMap: cityTex, emissiveIntensity: 0.6, roughness: 0.9 })); top.rotation.x = -Math.PI / 2; G.add(top);
-  const front = PL(Wd, 6, std(0xffffff, { map: strata, roughness: 0.9, emissive: 0x401808, emissiveIntensity: 0.4 }), 0, -3, Dp / 2, G); const side = PL(Dp, 6, std(0xffffff, { map: strata, roughness: 0.9, emissive: 0x401808, emissiveIntensity: 0.4 }), Wd / 2, -3, 0, G); side.rotation.y = Math.PI / 2;
-  for (const [w, h, d, x, y, z] of [[Wd, 0.12, 0.12, 0, 0, Dp / 2], [0.12, 0.12, Dp, Wd / 2, 0, 0], [0.12, 6, 0.12, Wd / 2, -3, Dp / 2]]) BX(w, h, d, glowT(C.orange, 1.6), x, y, z, G);
-  // a few towers in the middle of the city (with lit windows)
-  for (let i = 0; i < 30; i++) { const x = (rnd(i * 3) - 0.5) * 10, z = (rnd(i * 5) - 0.5) * 8, hh = 0.4 + 1.6 * rnd(i * 7) ** 2; BX(0.5, hh, 0.5, std(0x2a2f38, { emissive: 0xffb070, emissiveIntensity: 0.25 }), x, hh / 2, z, G); }
+  const DT = await import("./detail_sets.js"); const T = DT.townSlab(G, Wd, Dp);   // v2.8: land, river, town, cut faces
+  DT.cutFace(G, Wd, 6, (x) => T.hum(x, Dp / 2), (m) => m.position.set(0, 0, Dp / 2)); DT.cutFace(G, Dp, 6, (u) => T.hum(Wd / 2, -u), (m) => { m.position.set(Wd / 2, 0, 0); m.rotation.y = Math.PI / 2; }); DT.cutFace(G, Dp, 6, (u) => T.hum(-Wd / 2, u), (m) => { m.position.set(-Wd / 2, 0, 0); m.rotation.y = -Math.PI / 2; });
   // layers: glassy volumes with soft colour; cloud puffs low, charged particles high
   const vol = (y0, y1, col, op) => { const m = new THREE.Mesh(new THREE.BoxGeometry(Wd, y1 - y0, Dp), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false, toneMapped: false })); m.position.y = (y0 + y1) / 2; G.add(m);
     const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.5 })); e.position.copy(m.position); G.add(e); return m; };
   const tropo = vol(0.02, 4, 0x4a78b8, 0.10), iono = vol(10, 17, 0x2f8f98, 0.10);
-  for (let i = 0; i < 60; i++) { const s = sprite(0xaab6c8, 2.5 + 3 * rnd(i), 0.28); s.position.set((rnd(i * 3) - 0.5) * Wd * 0.95, 1.5 + 2 * rnd(i * 5), (rnd(i * 7) - 0.5) * Dp * 0.9); G.add(s); }
+  DT.cloudBox(G, Wd - 1, 1.7, 3.9, Dp - 1, { sun: V3(40, 60, 50) });
   const pts = []; for (let i = 0; i < 2600; i++) pts.push((rnd(i * 7) - 0.5) * Wd, 10 + 7 * rnd(i * 13), (rnd(i * 11) - 0.5) * Dp);
-  const pg = new THREE.BufferGeometry(); pg.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3)); G.add(new THREE.Points(pg, new THREE.PointsMaterial({ color: 0xffb070, size: 0.16, transparent: true, opacity: 0.85, depthWrite: false })));
-  nlights(G, { sky: 0x6a88c0, ground: 0x18202c, hemi: 0.8, sun: 1.2, sunPos: [40, 60, 50], ext: 50, amb: 0.08, shadow: false });
-  const sat = buildSat(G, { s: 1.6 }); sat.position.set(-26, 27, -2); sat.rotation.set(0, 0.6, -0.35);
+  const pg = new THREE.BufferGeometry(); pg.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3)); G.add(new THREE.Points(pg, new THREE.PointsMaterial({ color: 0xffb070, size: 0.15, map: dotTex(), transparent: true, opacity: 0.85, depthWrite: false })));
+  nlights(G, { sky: 0x6a88c0, ground: 0x18202c, hemi: 0.8, sun: 1.2, sunPos: [40, 60, 50], ext: 50, amb: 0.08 });
+  const sat = buildSat(G, { s: 1.6, v2: true }); sat.position.set(-26, 27, -2); sat.rotation.set(0, 0.6, -0.35);
   // two signals from the satellite (L1 cyan, L5 orange), delayed differently in the ionosphere
   const from = V3(-25, 25.5, -2), city = V3(0, 0.3, 0);
   const ray = (col, bend, r) => { const pts = []; for (let k = 0; k <= 60; k++) { const t = k / 60; const p = from.clone().lerp(city, t); const inI = clamp01((p.y - 10) / 3.5) * clamp01((17 - p.y) / 3.5); p.x += bend * inI; p.z += bend * 0.3 * inI; pts.push(p); }
@@ -244,6 +245,6 @@ export async function atmos(name = "atmos") {
   const rx = sprite(C.cyan, 2.2, 0.9, true); rx.position.copy(city); G.add(rx);
   const bounce = new THREE.Group(); G.add(bounce);
   const cams = { slice: { p: V3(40, 14, 44), l: V3(-5, 10, 0), fov: 40 }, iono: { p: V3(14, 15, 34), l: V3(-8, 13, 0), fov: 36 }, low: { p: V3(16, 4, 30), l: V3(-2, 3, 0), fov: 40 },
-    ground: { p: V3(5, 1.2, 10), l: V3(-10, 12, -2), fov: 55 }, sat: { p: V3(-14, 30, 18), l: V3(-24, 22, -2), fov: 42 } };
+    ground: { p: V3(8, 1.5, 6.5), l: V3(-9, 8, -2), fov: 52 }, sat: { p: V3(-14, 30, 18), l: V3(-24, 22, -2), fov: 42 } };
   return { S, G, r1, r2, tropo, iono, sat, cams, from, city };
 }

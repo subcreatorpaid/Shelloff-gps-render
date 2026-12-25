@@ -67,14 +67,14 @@ export async function park(name = "park") {
   else { BX(2.4, 2.2, 2.4, stone(), 0, 1.1, 0, st); BX(2.8, 0.3, 2.8, stone(), 0, 2.35, 0, st);
   { const b = std(0x3a4a48, { roughness: 0.4, metalness: 0.7 }); CY(0.4, 2.2, b, 0, 3.6, 0, st, 16); SP(0.42, b, 0, 5.0, 0, st, 16); CY(0.18, 1.4, b, 0.5, 4.4, 0, st, 8).rotation.z = 0.8; } }
   // trees, lamps, benches, the city around
-  for (let i = 0; i < 46; i++) { if (DAY && i % 23) continue;   // owner 22 Dec: minimal to no trees
+  for (let i = 0; i < 46; i++) { if (DAY) continue;   // owner 22 Dec: minimal to no trees
     const a = rnd(i * 3) * Math.PI * 2, r = 16 + 70 * rnd(i * 7); const x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.abs(z + 60) < 5 || Math.abs(z) < 4 || Math.abs(x) < 4 || V3(x, 0, z).distanceTo(BAND) < 9 || V3(x, 0, z).distanceTo(STAT) < 6 || V3(x, 0, z).distanceTo(FR) < 4) continue; prop(rnd(i) < 0.6 ? mOak : mOak1, 8 + 4 * rnd(i * 5), x, z, rnd(i) * 6, G, 0, "y"); }
   const lamps = [];
   for (const [x, z] of [[14, 2.2], [30, 2.2], [48, 2.2], [-14, -2.2], [-30, -2.2], [2, 16], [-2, -18], [-2, -34], [12, -3.5], [-10, 14]]) { const lp = prop(mLamp, 4.2, x, z, 0, G, 0, "y"); const b = new THREE.Box3().setFromObject(lp); const c = b.getCenter(V3()); const s = sprite(0xffb060, 0.7, 0.6, true); s.position.set(c.x, b.max.y - 0.2, c.z); G.add(s); lamps.push(point(G, 0xffa050, 14, [c.x, b.max.y - 0.4, c.z], 10)); }
   // the straight path's lampposts (three far ahead on one side, then one left and one right)
   const lampLine = new THREE.Group(); G.add(lampLine); const lineLamps = [];
   for (const [x, z] of [[50, -62.5], [62, -62.5], [74, -62.5], [30, -72], [30, -48]]) { const lp = prop(mLamp, 4.2, x, z, 0, lampLine, 0, "y"); const b = new THREE.Box3().setFromObject(lp); const c = b.getCenter(V3()); const s = sprite(0xffb060, 1.4, 0.8, true); s.position.set(c.x, b.max.y - 0.2, c.z); lampLine.add(s); lineLamps.push(lp); }
-  skyline(G, 140, 40, 3); skyRing(G, 320);
+  if (DAY) { const DT = await import("./detail_sets.js"); DT.parkCity(G, DS, RD); DT.parkDress(G, [[9, 0, 121, 0, 3], [-9, 0, -121, 0, 3], [0, 9, 0, 121, 2.5], [0, -9, 0, -121, 2.5], [-121, -60, 121, -60, 3], [6, -6, BAND.x, BAND.z, 3], [-6, 6, STAT.x, STAT.z, 3]], BAND); } else skyline(G, 140, 40, 3); skyRing(G, 320);
   // the story pieces: rings, pins, the friend's phone
   const rings = { f: groundRing(G, 30), b: groundRing(G, 40), s: groundRing(G, FR.distanceTo(STAT)) }; rings.b.position.x = BAND.x; rings.b.position.z = BAND.z; rings.s.position.x = STAT.x; rings.s.position.z = STAT.z;
   // the other place the first two circles cross
@@ -92,7 +92,7 @@ export async function park(name = "park") {
   nlights(G, { sky: 0x6f8ac0, ground: 0x2a3020, hemi: 1.3, sun: 0.7, sunPos: [-80, 60, -60], ext: 90, amb: 0.1 });
   haze(G, 10, [-100, 100, 2, 10, -100, 100], 0x8fa6c8, 24, 0.012);
   for (const t of [tags.f, tags.b]) t.onBeforeRender = (r, sc, cam) => t.quaternion.copy(cam.quaternion);
-  const cams = { aerial: { p: V3(70, 80, 95), l: V3(14, 0, 6), fov: 42 }, over: { p: V3(12, 150, 10), l: V3(12, 0, 8), fov: 40 }, fountain: { p: V3(-14, 4.5, 16), l: V3(0, 3, 0), fov: 44 },
+  const cams = { aerial: { p: V3(50, 54, 78), l: V3(12, 0, -2), fov: 52 }, over: { p: V3(12, 150, 10), l: V3(12, 0, 8), fov: 40 }, fountain: { p: V3(-14, 4.5, 16), l: V3(0, 3, 0), fov: 44 },
     band: { p: V3(28, 5, 10), l: V3(42, 4, -8), fov: 44 }, friend: { p: V3(26, 3, 34), l: V3(18, 1.5, 24), fov: 44 }, low: { p: V3(-6, 2.2, 36), l: V3(14, 1, 10), fov: 50 },
     path: { p: V3(10, 1.7, -60), l: V3(70, 2, -62), fov: 46 }, pathTop: { p: V3(40, 60, -20), l: V3(48, 0, -60), fov: 42 }, statue: { p: V3(-8, 5, 52), l: V3(-22, 3, 40), fov: 44 } };
   return { S, G, set, rings, pins, lines, tags, phone, FR, BAND, STAT, OTHER, lineLamps, cams };
@@ -187,7 +187,7 @@ export async function highway(name = "highway") {
   ghost.at(-2, 9.5, 4); ghost.visible = false;
   const snap = (on) => { ghost.visible = on; if (on) { dot.visible = true; dot.at(-2, 5.6, 2); } else dot.at(-2, 9.5, 4); };
   const portal = (k) => { dot.visible = true; const x = 40 + 30 * k; dot.at(x, -20, 3 + 9 * Math.max(0, (x - 66) / 4)); if (DAY) dot.position.y = 0.8; };   // dead reckoning: once inside, the circle grows
-  const lot = new THREE.Group(); G.add(lot); BX(30, 10, 18, facade(77, 8, 3, 0.5), 120, 5, 34, lot); road(100, 140, 20, 26);
+  const lot = new THREE.Group(); G.add(lot); if (DAY) DS.building(lot, { x: 120, z: 36, w: 34, d: 18, floors: 3, face: DS.pbr("red_brick_03", 2.4), facing: -1, seed: 4 }); else BX(30, 10, 18, facade(77, 8, 3, 0.5), 120, 5, 34, lot); road(100, 140, 20, 26);
   const phone = makeMapPhone(mPhone, G, 0.16); phone.g.visible = false;
   nlights(G, { sky: 0x6f8ac0, ground: 0x2a2e24, hemi: 0.9, sun: 0.5, sunPos: [-80, 60, -60], ext: 80, amb: 0.1 });
   haze(G, 20, [-150, 150, 2, 16, -60, 60], 0x8fa6c8, 30, 0.03);
@@ -213,6 +213,7 @@ export async function rural(name = "rural") {
   for (let x = -400; x < 400; x += 6) for (const z of [-6, 6]) CY(0.06, 1.2, std(0x4a3e32), x, 0.6, z, G, 6);
   { const wr = steel(0x7a8088); for (const z of [-6, 6]) for (const y of [0.6, 1.0]) for (let x = -390; x < 400; x += 20) BX(20, 0.02, 0.02, wr, x, y, z, G); }   // v2.7: short lengths; one 800 m box flickered through things close to the lens
   for (let i = 0; i < 26; i++) { const x = (rnd(i * 3) - 0.5) * 500, z = (rnd(i) < 0.5 ? -1 : 1) * (20 + 140 * rnd(i * 7)); oak(mOak, 9 + 5 * rnd(i), x, z, rnd(i) * 6, G, 0, "y"); }
+  if (DAY) { const HK = await import("./ch/houses_kit.js"); HK.townKit(G, [{ x: 120, z: -90, turn: 0, type: "gable", wall: 0xc9c4b6, roof: 0x5a5552, s: 1 }], () => 0); } else
   { const fh = new THREE.Group(); fh.position.set(120, 0, -90); G.add(fh); BX(10, 5, 8, warmGrey(0x5a524a), 0, 2.5, 0, fh); const r = new THREE.Mesh(new THREE.ConeGeometry(7.5, 3.5, 4), std(0x3a2a24)); r.rotation.y = Math.PI / 4; r.position.y = 6.7; fh.add(r); PL(1.4, 1.2, glowT(0xffb070, 0.9), -2, 2.6, 4.02, fh); PL(1.4, 1.2, glowT(0xffb070, 0.9), 2, 2.6, 4.02, fh); point(fh, 0xffa050, 20, [0, 3, 6], 18); }
   const car = DAY ? RD.car(G, "suv", 0, 1.8, "E", { color: RD.PAINT.slate, y: 0.05, q: 1, dust: 0.2 }) : prop(mHatch, 3.9, 0, 1.9, -Math.PI / 2, G, 0.05);   // v2: long axis along the road (the old pose sat across the lane) point(G, 0xffd8a0, 10, [-3, 0.7, 1.9], 12); const hl = new THREE.Mesh(new THREE.ConeGeometry(2.2, 12, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe0b0, transparent: true, opacity: 0.025, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); hl.rotation.z = -Math.PI / 2; hl.position.set(-8, 0.8, 1.9); G.add(hl);
   const phone = makeMapPhone(mPhone, G, 0.16); const cb = new THREE.Box3(); car.updateWorldMatrix(true, true); car.traverse((o) => { if (o.isMesh && o.visible) { o.geometry.computeBoundingBox(); cb.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } });
@@ -359,24 +360,26 @@ export async function house(name = "house") {
   // walls (front wall in two halves around the door/windows), floors
   const wall = (w, h, x, y, z, ry = 0) => { const m = BX(w, h, 0.25, wm, x, y, z, H); m.rotation.y = ry; return m; };
   wall(12, 6, 0, 3, -4); wall(8, 6, -6, 3, 0, Math.PI / 2); wall(8, 6, 6, 3, 0, Math.PI / 2); wall(12, 6, 0, 3, 4);
-  const upper = BX(12, 0.25, 8, warmGrey(0x4a4540), 0, 3, 0, H); BX(12, 0.2, 8, std(0x3a2e26, { roughness: 0.6 }), 0, 0.1, 0, H);
+  const HW = H.children.slice(); const upper = BX(12, 0.25, 8, warmGrey(0x4a4540), 0, 3, 0, H); BX(12, 0.2, 8, std(0x3a2e26, { roughness: 0.6 }), 0, 0.1, 0, H);
   const lit = DAY ? (() => { const m = std(0x7d93a6, { metalness: 0.9, roughness: 0.07, emissive: 0x222e3a, emissiveIntensity: 0.5 }); m.userData.noclamp = true; return m; })() : std(0x2a2018, { emissive: 0xffb070, emissiveIntensity: 0.7 });
+  const nOld = H.children.length;
   for (const [x, y] of [[-3.5, 1.6], [3.5, 1.6], [-3.5, 4.5], [0, 4.5], [3.5, 4.5]]) { PL(1.6, 1.4, lit, x, y, 4.14, H); BX(1.8, 0.12, 0.1, trim, x, y - 0.78, 4.2, H); BX(1.8, 0.12, 0.1, trim, x, y + 0.78, 4.2, H); }
   BX(1.2, 2.3, 0.1, std(0x2a3a48, { roughness: 0.5 }), 0, 1.15, 4.15, H); SP(0.06, steel(0xc8a060), 0.4, 1.1, 4.22, H, 8);
   // porch
   BX(5, 0.25, 2.4, warmGrey(0x5a5650), 0, 0.12, 5.3, H); for (const x of [-2.3, 2.3]) CY(0.1, 2.8, trim, x, 1.5, 6.3, H, 10); BX(5.2, 0.15, 2.6, warmGrey(0x3a3836), 0, 2.95, 5.3, H);
+  const oldDress = H.children.slice(nOld);
   point(H, 0xffb070, 8, [0, 2.6, 5.4], 6);
   // roof (gable): two slabs, liftable
   const roof = new THREE.Group(); roof.position.y = 6; H.add(roof); const rm = std(0xffffff, { map: shingle, roughness: 0.8 });
-  for (const s of [-1, 1]) { const r = BX(12.8, 0.25, 5.4, rm, 0, 1.55, s * 2.2, roof); r.rotation.x = s * -0.62; }
+  for (const s of [-1, 1]) { const r = BX(12.8, 0.12, 5.6, rm, 0, 1.46, s * 2.2, roof); r.rotation.x = s * 0.636; }   // v2.8: the two halves now meet at the ridge
   { const gab = new THREE.Shape(); gab.moveTo(-4.2, 0); gab.lineTo(4.2, 0); gab.lineTo(0, 3.1); gab.closePath(); for (const x of [-6, 6]) { const m = new THREE.Mesh(new THREE.ExtrudeGeometry(gab, { depth: 0.25, bevelEnabled: false }), wm); m.rotation.y = Math.PI / 2; m.position.set(x - 0.12, 0, 0); roof.add(m); } }
   BX(1, 2.4, 1, std(0x5a3a30, { roughness: 0.8 }), 3.5, 2.6, -1.5, roof);
   // garage + driveway + car
-  BX(6, 4, 7, wm, 10, 2, 0.5, G); BX(6.4, 0.3, 7.4, rm, 10, 4.1, 0.5, G); BX(4.6, 3, 0.1, std(0x5a5650, { roughness: 0.6 }), 10, 1.5, 4.05, G);
+  BX(6, 4, 7, wm, 10, 2, 0.5, G); BX(6.4, 0.2, 7.4, rm, 10, 4.1, 0.5, G); BX(4.6, 3, 0.1, std(0x5a5650, { roughness: 0.6 }), 10, 1.5, 4.05, G);
   if (DAY) { const cc = DS.pbr("concrete_floor_02", 2.4, { color: 0xb4b2aa }); for (let k = 0; k < 3; k++) DS.wbox(5, 0.1, 2.44, cc, 10, 0.03, 5.25 + k * 2.47, G); RD.car(G, "sedan", 10, 7.0, "N", { color: RD.PAINT.teal, y: 0.08, q: 1 }); }   // poured slabs with joints
   else { { const m = new THREE.Mesh(new THREE.PlaneGeometry(5, 8), std(0x4a4640, { roughness: 0.8 })); m.rotation.x = -Math.PI / 2; m.position.set(10, 0.03, 8); G.add(m); } prop(mHatch, 3.9, 10, 8.5, 0, G); }
   // inside: a table with the router, a desk, a plant; the phone on the table
-  const inside = new THREE.Group(); H.add(inside); BX(2, 0.08, 1, std(0x5a4030), -2, 0.9, -1, inside); for (const [x, z] of [[-2.9, -1.4], [-1.1, -1.4], [-2.9, -0.6], [-1.1, -0.6]]) CY(0.04, 0.85, std(0x3a2a20), x, 0.47, z, inside, 6);
+  const inside = new THREE.Group(); H.add(inside); if (DAY) { const wd = DS.pbr("oak_veneer_01", 0.9, { color: 0xb08c6c }); wd.userData.noclamp = true; DS.wbox(2, 0.035, 1, wd, -2, 0.9225, -1, inside); BX(1.86, 0.07, 0.86, std(0x5a4030), -2, 0.86, -1, inside); } else BX(2, 0.08, 1, std(0x5a4030), -2, 0.9, -1, inside); for (const [x, z] of [[-2.9, -1.4], [-1.1, -1.4], [-2.9, -0.6], [-1.1, -0.6]]) CY(0.04, 0.85, std(0x3a2a20), x, 0.47, z, inside, 6);
   const router = new THREE.Group(); router.position.set(-2.5, 0.94, -1.1); inside.add(router); RB(0.4, 0.07, 0.25, std(0x1e2228, { roughness: 0.4 }), 0, 0.035, 0, router, 0.02); for (const x of [-0.15, 0.15]) { const a = CY(0.012, 0.25, std(0x1e2228), x, 0.18, -0.1, router, 6); a.rotation.z = x * 2; } for (let i = 0; i < 4; i++) SP(0.008, glowT(0x40e0b0, 1.5), -0.1 + i * 0.06, 0.06, 0.126, router, 6);
   prop(mDesk, 1.6, 3, -2.8, 0, inside); prop(mChair, 0.7, 3, -1.8, Math.PI, inside, 0, "y"); prop(mPlant, 0.9, 5, 3, 0, inside, 0.2, "y");
   const phone = makeMapPhone(mPhone, inside, 0.16); phone.g.position.set(-1.5, 0.95, -0.9); phone.g.rotation.set(-Math.PI / 2, 0, 0.3);
@@ -391,7 +394,9 @@ export async function house(name = "house") {
   const tower = lattice(G, -60, -80, 30, { base: 3.5 });
   for (const [x, z] of [[-12, 8], [16, -10], [-16, -12], [22, 10], [-26, 6]]) oak(mOak, 9 + 3 * rnd(x), x, z, rnd(z) * 6, G, 0, "y");
   for (const x of [-30, 30]) { const lp = prop(mLamp, 6, x, 11.5, Math.PI / 2, G, 0, "y"); const b = new THREE.Box3().setFromObject(lp); const s = sprite(0xffb060, 1.4, 0.7, true); s.position.set(b.getCenter(V3()).x, b.max.y - 0.3, 13); G.add(s); point(G, 0xffa050, 30, [b.getCenter(V3()).x, b.max.y - 0.5, 13], 16); }
-  for (const [x, s] of [[-40, 1], [-24, 2], [28, 3], [44, 4]]) { const hg = new THREE.Group(); hg.position.set(x, 0, -2); G.add(hg); BX(10, 6, 8, wm, 0, 3, 0, hg); const r = new THREE.Mesh(new THREE.ConeGeometry(7.8, 3, 4), rm); r.rotation.y = Math.PI / 4; r.position.y = 7.5; r.scale.z = 0.75; hg.add(r); for (const wx of [-2.5, 2.5]) PL(1.5, 1.3, rnd(s * 3 + wx) < 0.7 ? lit : std(0x1a1e24), wx, 2, 4.02, hg); }
+  if (DAY) { const HK = await import("./ch/houses_kit.js"); const ty = ["gable", "bungalow", "modern", "spanish"], wc = [0xc9c4b6, 0xa8b2ae, 0xb8a48c, 0xd2ccc0, 0x97a3ab], rc = [0x5a5552, 0x4a4d52, 0x6e5a4c]; const L = []; for (const [k, x] of [-62, -44, -25, 29, 47, 66].entries()) L.push({ x, z: -2, turn: 0, type: ty[k % 3], wall: wc[k % 5], roof: rc[k % 3], s: 1 });
+    for (let k = 0; k < 9; k++) L.push({ x: -76 + k * 19, z: -44, turn: Math.PI, type: ty[(k * 3 + 1) % 4], wall: wc[(k + 2) % 5], roof: rc[(k + 1) % 3], s: 1 }); for (let k = 0; k < 11; k++) L.push({ x: -95 + k * 19, z: -72, turn: 0, type: ty[(k + 2) % 4], wall: wc[(k + 1) % 5], roof: rc[k % 3], s: 1 }); HK.townKit(G, L, () => 0); }
+  else for (const [x, s] of [[-40, 1], [-24, 2], [28, 3], [44, 4]]) { const hg = new THREE.Group(); hg.position.set(x, 0, -2); G.add(hg); BX(10, 6, 8, wm, 0, 3, 0, hg); const r = new THREE.Mesh(new THREE.ConeGeometry(7.8, 3, 4), rm); r.rotation.y = Math.PI / 4; r.position.y = 7.5; r.scale.z = 0.75; hg.add(r); for (const wx of [-2.5, 2.5]) PL(1.5, 1.3, rnd(s * 3 + wx) < 0.7 ? lit : std(0x1a1e24), wx, 2, 4.02, hg); }
   skyRing(G, 320);
   // v2.2 warehouse re-skin (ch25): same footprint and cameras, the house's own meshes take corrugated steel + a standing-seam roof; porch out, loading dock and roller door in
   const corr = canvasTex(1024, 1024, (g, w, h) => { g.fillStyle = "#7c838b"; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 32) { const gr = g.createLinearGradient(x, 0, x + 32, 0); gr.addColorStop(0, "#6a7178"); gr.addColorStop(0.5, "#9aa2aa"); gr.addColorStop(1, "#6a7178"); g.fillStyle = gr; g.fillRect(x, 0, 32, h); } }, false); corr.repeat.set(3, 1);
@@ -400,8 +405,12 @@ export async function house(name = "house") {
   const porch = []; H.children.forEach((o) => { if (o.isMesh && o.position.z > 4.9 && o.position.z < 6.6) porch.push(o); });
   const dock = new THREE.Group(); H.add(dock); dock.visible = false; { const con = warmGrey(0x8a867e); BX(12.4, 1.2, 2.4, con, 0, 0.6, 5.3, dock); BX(4.2, 3.6, 0.14, wmI, -2.6, 3.0, 4.2, dock); BX(4.2, 3.6, 0.14, wmI, 2.6, 3.0, 4.2, dock);
     for (const x of [-4.6, -0.6, 0.6, 4.6]) BX(0.3, 0.5, 0.25, std(0xf5c518, { roughness: 0.6 }), x, 1.0, 6.55, dock); point(dock, 0xcfe0ff, 4, [0, 4.6, 6.5], 8); }
-  const industrial = (on) => { swaps.forEach(([o, m0]) => { o.material = on ? (m0 === wm ? wmI : m0 === rm ? rmI : litI) : m0; }); porch.forEach((o) => (o.visible = !on)); dock.visible = on; };
-  const setRoof = (k) => { upper.visible = k < 0.5; roof.position.y = 6 + k * 7; roof.position.x = k * 6; roof.rotation.z = -k * 0.3; };
+  let dress = null; if (DAY) { const DT = await import("./detail_sets.js"); dress = DT.dressHouse(H, roof, G); oldDress.forEach((o) => (o.visible = false)); }
+  if (DAY) { const { Kit } = await import("./day_build.js"), K = new Kit(dock), S2 = (c, o) => std(c, o), dr = S2(0x5c6a74, { metalness: 0.4, roughness: 0.5 }), tr = S2(0x343a40, { metalness: 0.4, roughness: 0.5 }), rb = S2(0x17191b, { roughness: 0.9 }), gv = S2(0x9aa1a7, { metalness: 0.7, roughness: 0.4 }), yl = S2(0xc79a22, { roughness: 0.6 }), gls = S2(0x55707f, { metalness: 0.8, roughness: 0.1 });
+    for (const x of [-2.9, 2.9]) { for (let i = 0; i < 22; i++) K.box(dr, 3.4, 0.146, 0.05 + 0.025 * (i % 2), x, 1.3 + i * 0.145, 4.31); for (const s of [-1, 1]) { K.box(tr, 0.16, 3.4, 0.2, x + s * 1.78, 2.85, 4.32); K.box(rb, 0.3, 0.9, 0.22, x + s * 1.2, 0.75, 6.6); K.box(yl, 0.12, 1.1, 0.12, x + s * 2.05, 1.75, 4.6); } K.box(tr, 3.9, 0.42, 0.42, x, 4.68, 4.38); K.box(gv, 4.3, 0.07, 1.5, x, 5.08, 4.95, 0, 0.08); for (const s of [-1, 1]) K.box(gv, 0.05, 0.05, 1.5, x + s * 2.0, 5.4, 4.8, 0, 0.5); K.box(gv, 3.4, 0.03, 1.8, x, 1.22, 5.6); }
+    K.box(tr, 1.12, 2.25, 0.1, 0, 2.33, 4.2); K.box(S2(0x7a868e, { roughness: 0.5 }), 0.96, 2.1, 0.1, 0, 2.28, 4.23); K.box(gls, 0.4, 0.55, 0.02, 0, 2.85, 4.29); K.box(gv, 0.05, 0.2, 0.08, 0.36, 2.2, 4.3); for (let i = 0; i < 9; i++) { K.box(tr, 1.2, 0.62, 0.08, -5.2 + i * 1.3, 5.55, 4.16); K.box(gls, 1.08, 0.5, 0.04, -5.2 + i * 1.3, 5.55, 4.2); } K.box(gv, 12.6, 0.16, 0.18, 0, 5.98, 4.32); for (const x of [-6.0, 6.0]) K.box(gv, 0.13, 5.9, 0.12, x, 3.0, 4.28); for (let i = 0; i < 25; i++) K.box(yl, 0.25, 0.1, 0.02, -6 + i * 0.5, 1.1, 6.51); for (let i = 0; i < 4; i++) K.box(gv, 1.1, 0.05, 0.3, 6.75 + 0 * i, 0.25 + i * 0.27, 6.4 - i * 0.32); K.done(); }
+  const pL = H.children.filter((o) => o.isPointLight && o.position.z > 5); const industrial = (on) => { pL.forEach((o) => (o.visible = !on)); if (dress) { dress.g.visible = dress.rg.visible = !on; oldDress.forEach((o) => (o.visible = false)); } swaps.forEach(([o, m0]) => { o.material = on ? (m0 === wm ? wmI : m0 === rm ? rmI : litI) : m0; }); porch.forEach((o) => (o.visible = !on)); dock.visible = on; };
+  const setRoof = (k) => { upper.visible = k < 0.5; if (dress) { const o = k >= 0.5; dress.cut.visible = o; dress.gu.visible = !o; HW.forEach((m) => { m.scale.y = o ? 0.5 : 1; m.position.y = o ? 1.5 : 3; }); } roof.position.y = 6 + k * 7; roof.position.x = k * 6; roof.rotation.z = -k * 0.3; };
   nlights(G, { sky: 0x6f8ac0, ground: 0x2a3020, hemi: 0.9, sun: 0.55, sunPos: [-60, 50, 50], ext: 40, amb: 0.1 });
   spot(G, 0x9ab8f0, 6, [-10, 14, 20], [0, 2, 0], { angle: 0.8, pen: 1 });
   const cams = { front: { p: V3(-10, 4, 26), l: V3(1, 3.5, 0), fov: 44 }, high: { p: V3(-14, 20, 18), l: V3(-1, 2, -0.5), fov: 44 }, inside: { p: V3(-6.5, 8.5, 6.5), l: V3(-2, 0.9, -1), fov: 42 },
@@ -413,15 +422,18 @@ export async function house(name = "house") {
 export async function station(name = "station") {
   const S = newSet(name, { bg: 0x101a2c, fog: [0x1a2840, 80, 360], env: 0.3, exp: 2.0, far: 700 }); const G = S.g;
   const [mHvac, mOak] = await Promise.all(["hvac", "oak2"].map(ctx.load)); fixTree(mOak);
-  flat(900, 900, std(0xffffff, { map: grassTex(130), roughness: 0.95 }), 0, 0, 0, G); flat(70, 44, std(0xffffff, { map: gravelTex(14), roughness: 0.95 }), 0, 0.01, 2, G);
+  flat(900, 900, std(0xffffff, { map: grassTex(130), roughness: 0.95 }), 0, 0, 0, G); flat(70, 44, std(0xffffff, { map: gravelTex(14), roughness: 0.95 }), 0, 0.045, 2, G);
+  let dish, head; if (DAY) { const DT = await import("./detail_sets.js"); dish = new THREE.Group(); dish.position.set(10, 0, -2); G.add(dish); head = new THREE.Group(); head.position.y = 5.6; head.rotation.x = -0.8; dish.add(head); DT.dishKit(head, dish); CY(0.08, 10, steel(), -16, 5, 6, G, 16); DT.stationKit(G, RD); oak(mOak, 10, -46, -52, 1, G, 0, "y"); oak(mOak, 9, 52, -60, 2, G, 0, "y"); }
+  else {
   const dome = new THREE.Group(); dome.position.set(-8, 0, -4); G.add(dome); CY(4, 3, warmGrey(0x6a6660), 0, 1.5, 0, dome, 32); const dm = new THREE.Mesh(new THREE.SphereGeometry(4.6, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.62), std(0x7a766f, { roughness: 0.6 })); dm.position.y = 3.6; dome.add(dm);
-  const dish = new THREE.Group(); dish.position.set(10, 0, -2); G.add(dish); CY(0.6, 5, steel(0x7a8088), 0, 2.5, 0, dish, 16); const head = new THREE.Group(); head.position.y = 5.4; head.rotation.x = -0.8; dish.add(head);
+  dish = new THREE.Group(); dish.position.set(10, 0, -2); G.add(dish); CY(0.6, 5, steel(0x7a8088), 0, 2.5, 0, dish, 16); head = new THREE.Group(); head.position.y = 5.4; head.rotation.x = -0.8; dish.add(head);
   const bowl = new THREE.Mesh(new THREE.SphereGeometry(5, 48, 16, 0, Math.PI * 2, 0, 0.62), std(0x77767a, { roughness: 0.5, metalness: 0.4, side: THREE.DoubleSide })); bowl.rotation.x = Math.PI; bowl.position.y = 5; head.add(bowl);
   for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; tubeBetween(V3(Math.cos(a) * 2.8, 1.2, Math.sin(a) * 2.8), V3(0, 3.6, 0), 0.05, steel(), head); } SP(0.25, std(0x3a3e44), 0, 3.6, 0, head, 12);
   const bld = new THREE.Group(); bld.position.set(0, 0, 10); G.add(bld); BX(14, 4, 6, warmGrey(0x5a5650), 0, 2, 0, bld); for (let i = 0; i < 5; i++) PL(1.6, 1.0, std(0x2a2018, { emissive: 0xffb070, emissiveIntensity: 0.7 }), -5 + i * 2.5, 2.3, 3.02, bld); prop(mHvac, 2, 4, 0, 0, bld, 4);
   CY(0.08, 10, steel(), -16, 5, 6, G, 8); const mastAnt = CY(0.3, 0.2, std(0xb8b0a0), -16, 10.1, 6, G, 20);
   for (let x = -30; x <= 30; x += 3) CY(0.05, 2.4, steel(0x7a8088), x, 1.2, 18, G, 6);
   for (let i = 0; i < 20; i++) oak(mOak, 8 + 4 * rnd(i), (rnd(i * 3) - 0.5) * 400, -40 - 140 * rnd(i * 7), rnd(i) * 6, G, 0, "y");
+  }
   // up-link: a beam from the dish into the sky
   const up = tubeBetween(V3(10, 9, -6), V3(-60, 160, -160), 0.25, new THREE.MeshBasicMaterial({ color: new THREE.Color(C.cyan).multiplyScalar(1.3), transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), G);
   const sat = sprite(0xbff6ff, 6, 0.9, true); sat.position.set(-60, 160, -160); G.add(sat);
