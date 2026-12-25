@@ -85,13 +85,17 @@ export async function die(name = "die") {
 }
 
 /* =========================== CANYON: downtown towers, reflected signals (metres) =========================== */
+import * as RD from "./day_roads.js";
 import { DAY } from "./day.js";
 export async function canyon(name = "canyon") {
   const S = newSet(name, { bg: 0x101a2c, fog: [0x1a2840, 60, 360], env: 0.3, exp: 2.0, far: 700 }); const G = S.g;
   const [mLamp, mSedan, mHatch, mPhone] = await Promise.all(["streetlamp", "sedan", "hatch", "phone"].map(ctx.load)); fixCars(mHatch, null);
   flat(800, 800, std(0xffffff, { map: asphaltTex(80), roughness: 0.55, metalness: 0.15 }), 0, 0, 0, G);
-  for (const s of [-1, 1]) flat(400, 6, std(0xffffff, { map: paveTex(40), roughness: 0.8 }), 0, 0.15, s * 10, G);
-  for (let x = -200; x < 200; x += 9) BX(4, 0.01, 0.15, mark, x, 0.03, 0, G);
+  if (DAY) { const DS = await import("./day_street.js"), pv = DS.pbr("square_concrete_pavers", 1.6, { color: 0xb4b4b0 }); for (const s of [-1, 1]) DS.wbox(400, 0.15, 6, pv, 0, 0.075, s * 10.1, G); }   // v2.7: pavers at real size (they were stretched into streaks)
+  else for (const s of [-1, 1]) flat(400, 6, std(0xffffff, { map: paveTex(40), roughness: 0.8 }), 0, 0.15, s * 10, G);
+  if (DAY) { RD.strip(G, 400, 14, RD.asphalt({ axis: "x", half: 7, lanes: [-5.1, -1.9, 1.9, 5.1], grit: 0.25 }), 0, 0.02, 0); const cb = std(0x9c9a94, { roughness: 0.9 }); for (const s of [-1, 1]) BX(400, 0.17, 0.28, cb, 0, 0.085, s * 7.1, G);
+    RD.marks(G, RD.paint("yellow", 0.4), 0.03, [[0, -0.13, 400, 0.11], [0, 0.13, 400, 0.11]]); RD.marks(G, RD.paint("white", 0.6), 0.03, RD.dashes(-200, 200, 3, 6, (x, l) => [x, 0, l, 0.12]).flatMap(([x, , w, d]) => [[x, -3.5, w, d], [x, 3.5, w, d]])); }
+  else for (let x = -200; x < 200; x += 9) BX(4, 0.01, 0.15, mark, x, 0.03, 0, G);
   const glassM = std(0x1a2a3c, { roughness: 0.08, metalness: 0.9, envMapIntensity: 1.2 });
   const towers = [];
   if (DAY) { const DS = await import("./day_street.js"); const faces = [DS.pbr("concrete_tile_facade", 3), DS.pbr("rectangular_facade_tiles_02", 3), DS.pbr("red_brick_03", 2.4), DS.pbr("plastered_wall_03", 3)];
@@ -101,7 +105,8 @@ export async function canyon(name = "canyon") {
   else for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const x = -110 + i * 26 + rnd(i + s) * 4, w = 20 + 4 * rnd(i * 3), hgt = 60 + 70 * rnd(i * 7 + s); const glass = (i + (s > 0)) % 3 === 0;
     const m = BX(w, hgt, 18, glass ? glassM : facade(i * 11 + (s > 0 ? 5 : 0), 8, Math.round(hgt / 4)), x, hgt / 2, s * 22, G); towers.push(m); }
   for (let x = -120; x < 120; x += 24) for (const s of [-1, 1]) { const lp = prop(mLamp, 7, x, s * 8, s > 0 ? -Math.PI / 2 : Math.PI / 2, G, 0, "y"); const b = new THREE.Box3().setFromObject(lp); const sprt = sprite(0xffb060, 1.4, 0.7, true); sprt.position.set(b.getCenter(V3()).x, b.max.y - 0.3, s * 6); G.add(sprt); point(G, 0xffa050, 30, [b.getCenter(V3()).x, b.max.y - 0.5, s * 6], 18); }
-  prop(mSedan, 4.7, -20, -3, Math.PI / 2, G); prop(mHatch, 3.9, 14, 3, -Math.PI / 2, G); prop(mSedan, 4.7, 40, 3, -Math.PI / 2, G);
+  if (DAY) for (const [t, x, z, c] of [["sedan", -20, -1.9, "navy"], ["suv", 14, 1.9, "slate"], ["sedan", 40, 1.9, "silver"], ["van", -34, 5.1, "white"], ["suv", 66, -5.1, "graphite"], ["sedan", -56, -5.1, "teal"], ["suv", 92, 5.1, "silver"], ["sedan", 24, -5.1, "slate"]]) RD.car(G, t, x, z, z > 0 ? "E" : "W", { color: RD.PAINT[c], y: 0.02 });
+  else { prop(mSedan, 4.7, -20, -3, Math.PI / 2, G); prop(mHatch, 3.9, 14, 3, -Math.PI / 2, G); prop(mSedan, 4.7, 40, 3, -Math.PI / 2, G); }
   // receiver on the sidewalk; a direct ray (blocked) and a bounced ray off the glass tower
   const RX = V3(4, 1.4, 9.2); const dot = dotMarker(G, { r: 0.5, acc: 3 }); dot.at(RX.x, RX.z, 3);
   const ghost = dotMarker(G, { r: 0.5, acc: 6 }); ghost.at(RX.x + 22, RX.z + 4, 6); ghost.traverse((o) => { if (o.material && o.material.color) o.material = o.material.clone(); }); ghost.visible = false;

@@ -33,3 +33,6 @@ v2.5 (22 Dec): Hammad asked for minimal-to-no trees and bushes, using the maglev
 standard.js, ph/trees.dxt5 + trees.json + treeshadow.png, ph/grass_medium_01/02 clumps). Near trees and bushes cut to a
 few (park 46 -> 6), thin far woods on the hills only, scanned grass clumps placed round the camera each frame (look.js
 setScene runs S.late after the camera moves). Old v2.4 vegetation can be shown with &oldveg in the URL.
+
+v2.7 (25 Dec): cold open voice (voice/ch00-VO.wav), Drone film grass, new roads (day_roads.js) and cars (ch/vehicles_kit.js), outdoor shadow fix (day.js).
+Apply with apply_v2.ps1, then render_v27.ps1 (30 parts), then join_gps.py with GPS_FILM set to the v2.7 folder.

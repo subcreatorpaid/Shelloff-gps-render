@@ -2,7 +2,8 @@
    Poly Haven CC0: HDRI sky + PBR textures + street props; real geometry for facades (recessed windows, glass, frames, storefronts). */
 import { THREE, V3, ctx, std, BX, CY, SP, RB, PL, tube, sprite, prop, newSet, glowT, ringM, C, rnd, canvasTex, liveTex, steel, lerp } from "./look.js";
 import { loadSky, ensureGTAO, skyAnim } from "./day.js";
-import { fixCars, makeMapPhone } from "./sets_city.js";
+import { makeMapPhone } from "./sets_city.js";
+import * as RD from "./day_roads.js";
 
 const TL = new THREE.TextureLoader(); const texCache = {};
 export function pbr(id, tile = 2, o = {}) {   // tile = metres per texture repeat
@@ -102,18 +103,19 @@ export async function dayStreet(name = "dayStreet") {
   const sun = new THREE.DirectionalLight(0xfff1de, 3.2); sun.position.set(-60, 90, 50); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); const sc = sun.shadow.camera; sc.left = sc.bottom = -110; sc.right = sc.top = 110; sc.near = 1; sc.far = 300; sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.03; sun.target.position.set(-10, 0, -5); G.add(sun, sun.target);
   G.add(new THREE.HemisphereLight(0xcfe0ff, 0x5a5048, 0.35));
   // ground: road, kerbs, sidewalks (Main Ave along x, 5th St along z)
-  const asph = pbr("asphalt_02", 4), pave = pbr("square_concrete_pavers", 1.6, { color: 0xb4b4b0 }), curb = pbr("granite_tile", 1.0);
-  wplane(400, 14, asph, 0, 0, 0, G); wplane(12, 400, asph, 0, 0.002, 0, G);
+  const asph = RD.asphalt({ axis: "x", half: 7, lanes: [-5.2, -1.9, 1.9, 5.2], grit: 0.18 }), asphZ = RD.asphalt({ axis: "z", half: 6, lanes: [-2.9, 2.9], grit: 0.18, k: 1 }), gut = pbr("concrete_floor_02", 1.6, { color: 0x9a9a96 }), pave = pbr("square_concrete_pavers", 1.6, { color: 0xb4b4b0 }), curb = pbr("granite_tile", 1.0);
+  RD.strip(G, 400, 14, asph, 0, 0.004, 0); RD.strip(G, 12, 400, asphZ, 0, 0, 0);
+  gut.polygonOffset = true; gut.polygonOffsetFactor = 0; gut.polygonOffsetUnits = -6; for (const s of [-1, 1]) for (const s2 of [-1, 1]) { wplane(194, 0.42, gut, s2 * 103, 0.008, s * 6.69, G); wplane(0.42, 194, gut, s * 5.69, 0.008, s2 * 104, G); }   // v2.7: concrete gutters
   const SX0 = -26, SZ0 = -10.2;   // subway opening cut out of the NW sidewalk
   const slab = (x0, x1, z0, z1) => wbox(x1 - x0, 0.18, z1 - z0, pave, (x0 + x1) / 2, 0.09, (z0 + z1) / 2, G);
   for (const [sx, sz] of [[1, -1], [-1, 1], [1, 1]]) { const cx = sx * (6 + 97), cz = sz * (7 + 97); wbox(194, 0.18, 194, pave, cx, 0.09, cz, G); }
   { const hx0 = SX0 - 3.6, hx1 = SX0 + 3.6, hz0 = SZ0 - 1.3, hz1 = SZ0 + 1.3; slab(-200, -6, -201, hz0); slab(-200, -6, hz1, -7); slab(-200, hx0, hz0, hz1); slab(hx1, -6, hz0, hz1); }
   for (const s of [-1, 1]) { for (const s2 of [-1, 1]) { wbox(194, 0.2, 0.3, curb, s2 * 103, 0.1, s * 7.05, G); wbox(0.3, 0.2, 194, curb, s * 6.05, 0.1, s2 * 104, G); } }
   // paint: lane lines, double yellow, crosswalks (worn off-white)
-  const paint = new THREE.MeshStandardMaterial({ color: 0xd8d6cc, roughness: 0.75 }), yel = new THREE.MeshStandardMaterial({ color: 0xc8a030, roughness: 0.75 });
-  for (let x = -200; x < 200; x += 9) if (Math.abs(x) > 9) { BX(3, 0.01, 0.14, paint, x, 0.012, -3.5, G); BX(3, 0.01, 0.14, paint, x, 0.012, 3.5, G); }
-  for (const xs of [-1, 1]) { BX(190, 0.01, 0.12, yel, xs * 104, 0.012, -0.12, G); BX(190, 0.01, 0.12, yel, xs * 104, 0.012, 0.12, G); }
-  for (const s of [-1, 1]) for (let i = -5; i <= 5; i++) { BX(0.6, 0.012, 3.2, paint, i * 1.15, 0.013, s * 8.9, G).position.set(i * 1.15, 0.013, s * 8.9); BX(3.2, 0.012, 0.6, paint, s * 7.9, 0.013, i * 1.15, G); }
+  const paint = RD.paint("white", 0.7), yel = RD.paint("yellow", 0.4), Y = 0.014; const off = (x) => Math.abs(x) > 14;
+  RD.marks(G, paint, Y, RD.dashes(-200, 200, 3, 6, (x, l) => [x, 0, l, 0.12]).filter(([x]) => off(x)).flatMap(([x, , w, d]) => [[x, -3.5, w, d], [x, 3.5, w, d]]));
+  RD.marks(G, yel, Y, [-1, 1].flatMap((s) => [[s * 105.5, -0.13, 187, 0.11], [s * 105.5, 0.13, 187, 0.11], [-0.13, s * 106.5, 0.11, 187], [0.13, s * 106.5, 0.11, 187]]));
+  RD.marks(G, paint, Y, [-1, 1].flatMap((s) => [...Array.from({ length: 9 }, (_, i) => [(i - 4) * 1.22, s * 8.9, 0.6, 3.0]), ...Array.from({ length: 11 }, (_, i) => [s * 7.9, (i - 5) * 1.2, 3.0, 0.6]), [-s * 11.2, s * 3.45, 0.45, 6.2], [-s * 2.95, -s * 12.2, 5.0, 0.45]]));   // ladder crosswalks and stop lines
   // buildings around the intersection
   const faces = [pbr("concrete_tile_facade", 3), pbr("red_brick_03", 2.4), pbr("rectangular_facade_tiles_02", 3), pbr("plastered_wall_03", 3)];
   const blocks = [];
@@ -128,13 +130,14 @@ export async function dayStreet(name = "dayStreet") {
   const host = blocks[1]; const TW = telecomTower(G, host.position.x - 2, host.userData.H + 0.5, host.position.z + 1, 20); const towerTop = TW.userData.top;
   // street furniture: real models
   const [lamp, hyd, seat, plant, manh, treeA, treeB, barrier] = await Promise.all(["street_lamp_02", "fire_hydrant", "modular_street_seating", "planter_box_01", "water_manhole_cover", "jacaranda_tree", "island_tree_01", "concrete_road_barrier"].map(ph));
-  const [mSedan, mHatch, mPhone] = await Promise.all(["sedan", "hatch", "phone"].map(ctx.load)); fixCars(mHatch, null);
+  const mPhone = await ctx.load("phone");
   const mLamp = await ctx.load("streetlamp"); for (const x of [-48, -30, -14, 14, 30, 48]) for (const s of [-1, 1]) prop(mLamp, 7, x, s * 7.7, s > 0 ? -Math.PI / 2 : Math.PI / 2, G, 0.15, "y");
   const mHvac = await ctx.load("hvac"); for (const b of blocks) { prop(mHvac, 3.2, b.position.x + 3, b.position.z - 2, 0, G, b.userData.H + 0.05); prop(mHvac, 2.4, b.position.x - 4, b.position.z + 3, 1.57, G, b.userData.H + 0.05); }
   place(hyd, -11.5, -8.0, 0.3, 1, G); place(hyd, 12, 8.2, 2, 1, G);
   place(seat, -20, -9.4, 0, 1, G); place(plant, -24, -9.6, 0, 1, G); place(plant, 22, 9.6, 0, 1, G); place(manh, -4, -2, 0, 1, G, 0.01); place(manh, 18, 3, 0, 1, G, 0.01);
   for (const x of [-38, -22, 20, 38, 56]) for (const s of [-1, 1]) if (!(x === -22 && s < 0)) place(rnd(x * s) < 0.5 ? treeA : treeB, x + 2 * rnd(x), s * 9.4, rnd(x + s) * 6, 0.55, G);
-  prop(mSedan, 4.7, -26, 2, -Math.PI / 2, G); prop(mHatch, 3.9, 17, -5, Math.PI, G); prop(mSedan, 4.7, 34, -2.2, Math.PI / 2, G); prop(mHatch, 3.9, -2.5, 30, 0, G);
+  RD.car(G, "sedan", -26, 1.9, "E", { color: RD.PAINT.navy, q: 1 }); RD.car(G, "suv", 20, -5.2, "W", { color: RD.PAINT.silver, q: 1 }); RD.car(G, "sedan", 34, -1.9, "W", { color: RD.PAINT.teal }); RD.car(G, "suv", -2.9, 30, "S", { color: RD.PAINT.graphite });
+  RD.car(G, "van", 46, 5.2, "E", { color: RD.PAINT.white }); RD.car(G, "sedan", -62, 5.2, "E", { color: RD.PAINT.silver });
   // subway entrance on the NW sidewalk: a stair well with steel railings and a sign pylon
   const SX = -26, SZ = -10.2;
   { const st = new THREE.Group(); st.position.set(SX, 0, SZ); G.add(st); const conc = pbr("granite_tile", 1.0);

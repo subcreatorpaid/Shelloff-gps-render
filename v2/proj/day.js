@@ -48,6 +48,7 @@ export async function dayify(S, { fog = 4, sunK = 1 } = {}) {
   if (gm && !S.noFar) { const w = gm.geometry.parameters.width; const m = gm.material.clone(); for (const k of ["map", "normalMap", "roughnessMap"]) if (m[k]) { m[k] = m[k].clone(); m[k].repeat.multiplyScalar(12); m[k].needsUpdate = true; } m.map.userData = gm.material.map.userData;
     const far = new THREE.Mesh(new THREE.PlaneGeometry(w * 12, w * 12), m); far.rotation.x = -Math.PI / 2; far.position.set(gm.position.x, gm.position.y - 0.06, gm.position.z); far.receiveShadow = true; S.g.add(far); }
   if (!sun) { sun = new THREE.DirectionalLight(0xfff1de, 3.2 * sunK); sun.position.set(-55, 85, 42); sun.castShadow = true; S.g.add(sun, sun.target); }
+  if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }   // v2.7: the grass mask renders the set first and fixes the shadow map at 2048; without this every shadow lands in the wrong place at twice the size
   sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.03;
   // v2.3: a wider shadow frustum so trees, hedges and bushes in the middle distance cast shadows too
   { const c = sun.shadow.camera, e = Math.max(c.right || 0, 95); Object.assign(c, { left: -e, right: e, top: e, bottom: -e, near: 0.5, far: sun.position.distanceTo(sun.target.position) + 400 }); c.updateProjectionMatrix(); }

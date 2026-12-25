@@ -10,18 +10,18 @@ Shell Off 3D (youtube.com/@shelloff3D). Document version 1.0, 21 Dec 2026. All v
 | Aspect ratio | 16:9 |
 | Delivery resolution | 3840 x 2160 (4K UHD) |
 | Frame rate | 30 fps (constant) |
-| Duration | 25:55.44 = 24 s cold open + 32 chapters (25:25.44) + 6 s held end frame |
+| Duration | 26:04.44 = 26 s cold open + 6 s logo + 32 chapters + 7 s end hold (v2.6) |
 | Chapters | 32 (one per script paragraph) + cold open, joined with hard cuts |
 | Shots | 396 chapter shots (one per spoken sentence, split so no shot is longer than about 4.3 s) + 6 cold-open shots |
 | Voiceover | Creator-recorded, 24 kHz mono, about 180 wpm, mastered to -14 LUFS integrated / -1 dBTP |
-| Music | 5 original synthesised cues (A to E), -28 to -32 LUFS under narration, about -22 LUFS in the visual-only cold open and tail |
+| Music | 5 original synthesised cues (A to E), -28 to -32 LUFS under narration, about -22 LUFS in the open moments of the cold open and in the tail (v2.6: section 8) |
 | Target delivery | MP4, H.264 High, yuv420p, 4K30; AAC-LC 320 kb/s stereo 48 kHz; faststart |
 | Renderer | three.js r170 WebGL2 in Chrome via the GetUpInside Studio kit; ACES Filmic tone mapping; 8 samples per frame |
 | Core visual concept | Follow the blue dot backward: from a phone on a real daylight street, up through the atmosphere, to the GPS satellites and back. Near-real 3D places (no empty voids, no people), daylight outdoors, dark navy space and interiors, white pill labels and house number cards. |
 
 ## 2. Scene and Shot Breakdown
 
-Timecodes are film time (MM:SS.ss) assuming the 24 s cold open; they come from the voiceover sentence timings and may move by a few frames after final word alignment. Every chapter shot uses the **drift** move: the camera eases from position A to a point 5% closer to its look-at target over the shot (k = 0.55*linear + 0.45*smoothstep), so no cut lands on a still camera. Repeated shots in one sentence rotate the camera by +/-0.28 rad per repeat around the look-at and move 14% closer.
+**v2.6: add 8 s to every chapter timecode below (cold open now 26 s, plus the 6 s logo).** Timecodes are film time (MM:SS.ss) assuming the 24 s cold open; they come from the voiceover sentence timings and may move by a few frames after final word alignment. Every chapter shot uses the **drift** move: the camera eases from position A to a point 5% closer to its look-at target over the shot (k = 0.55*linear + 0.45*smoothstep), so no cut lands on a still camera. Repeated shots in one sentence rotate the camera by +/-0.28 rad per repeat around the look-at and move 14% closer.
 
 ### 2.1 Sets
 
@@ -44,16 +44,16 @@ Timecodes are film time (MM:SS.ss) assuming the 24 s cold open; they come from t
 | station | 3 | Ground control station: radome, uplink dish |
 | control | 3 | Master control room: orbit uploads |
 
-### 2.2 Cold open (24 s, no narration)
+### 2.2 Cold open (26 s, v2.7, voice recorded)
 
-| Shot | Timecode | Source | Subject | Motion | Colour / lighting |
+| Shot | Time | Picture | Camera | Voice (recorded) | Music |
 | --- | --- | --- | --- | --- | --- |
-| CO1 | 00:00.00 | ch01 @ 5.6 s, 4.0 s | Street aerial, blue dot label | Drift (as in source chapter) | Daylight sun + HDRI sky |
-| CO2 | 00:04.00 | ch02 @ 12.1 s, 4.0 s | Orbit wide: Earth and GPS constellation | Drift (as in source chapter) | Space: key sun 4.2, near-black bg |
-| CO3 | 00:08.00 | ch05 @ 4.7 s, 4.0 s | Satellite close-up with clocks | Drift (as in source chapter) | Space |
-| CO4 | 00:12.00 | ch22 @ 14.9 s, 4.0 s | Glass-tower canyon from above | Drift (as in source chapter) | Daylight, curtain-wall reflections |
-| CO5 | 00:16.00 | ch19 @ 38.2 s, 4.0 s | Atmosphere slice, signal through layers | Drift (as in source chapter) | Navy interior-style set |
-| CO6 | 00:20.00 | ch30 @ 7.0 s, 4.0 s | Survey tripod on a known point | Drift (as in source chapter) | Daylight |
+| CO1 | 0.00 to 3.70 | Street corner and subway stairs from above; the blue dot's circle is too wide | crane down, p(-20,28,4) to p(-15,6.5,6), fov 40 | Somewhere above you, an atomic clock is ticking. | Cue A fades in |
+| CO2 | 3.70 to 8.93 | Earth and the GPS satellites, signal links pulsing in cyan | pull back, travel 0.55 | It's twenty thousand kilometers away, and it has no idea you exist. | Cue A, dips under the line |
+| CO3 | 8.93 to 12.77 | One satellite opens, showing its atomic clocks; orange cut edge | orbit 28 degrees | All it does is broadcast the time, and where it is. | Cue A, dips under the line |
+| CO4 | 12.77 to 16.00 | Dive between glass towers; one orange ray bounces to the street | one take, p(-70,150,4) to p(-46,30,3), fov 46 to 54 | In the city, that signal can bounce off the glass. | Cue A, dips under the line |
+| CO5 | 16.00 to 19.07 | Open country road, one car, new grass right up to the lens | rise from blade height, p(-52,1.15,9.5) to p(-44,4.2,10.5), fov 46 | Out here, it just falls from an open sky. | Cue A, dips under the line |
+| CO6 | 19.07 to 26.00 | Up the subway stairs, along the street, down to the phone with its blue dot | one take: stairs, street, phone; fov 54, 48, phone | And your phone turns that whisper into one blue dot. / This is how GPS works. | Cue A, +2 dB swell just after the title line |
 
 ### 2.3 Chapter shots
 
@@ -117,7 +117,7 @@ Timecodes are film time (MM:SS.ss) assuming the 24 s cold open; they come from t
 | ch06_02 | 03:39.11 | 3.70 | atmos / slice | The speed of light is about three hundred million meters per second. | card: 300,000 km / PER SECOND | Navy set, exp 2.2 |
 | ch06_03 | 03:42.81 | 4.45 | line / side | In one microsecond, a millionth of a second, light goes about three hundred meters. | card: 1 µs / ≈ 300 M OF LIGHT | Daylight |
 | ch06_04 | 03:47.26 | 6.22 | board / tcxo | If your clock is ten microseconds fast when the signal comes in, the trip looks ten microseconds longer than it was. | - | Dark navy interior |
-| ch06_05 | 03:53.48 | 3.63 | orbit / home | You've just added about three kilometers to your distance. | card: +3 km / FROM 10 µs | Space: sun #FFF4E6 4.2, hemi 0.12, exp 1.1 |
+| ch06_05 | 03:53.48 | 3.63 | orbit / home | You've just added about three kilometers to your distance. | card: +3 km / FROM 10 MICROSECONDS | Space: sun #FFF4E6 4.2, hemi 0.12, exp 1.1 |
 | ch06_06 | 03:57.11 | 3.43 | street / corner | You could be standing on the right sidewalk and measuring a distance that makes the satellite look three kilometers farther away. | - | Daylight: sun #FFF1DE 3.2, HDRI sky, fog #C4D2E0 |
 | ch06_07 | 04:00.54 | 3.42 | orbit / close | You could be standing on the right sidewalk and measuring a distance that makes the satellite look three kilometers farther away. | - | Space: sun #FFF4E6 4.2, hemi 0.12, exp 1.1 |
 | ch06_08 | 04:03.96 | 6.42 | street / phone | And this is a clock error you could never spot by checking whether the minute on your lock screen looks right. | pill: Minutes, not microseconds | Daylight: sun #FFF1DE 3.2, HDRI sky, fog #C4D2E0 |
@@ -665,7 +665,7 @@ scene
 | ch05_09 | ~67 ms / STRAIGHT OVERHEAD |
 | ch06_02 | 300,000 km / PER SECOND |
 | ch06_03 | 1 µs / ≈ 300 M OF LIGHT |
-| ch06_05 | +3 km / FROM 10 µs |
+| ch06_05 | +3 km / FROM 10 MICROSECONDS |
 | ch07_04 | +3 km / ON ALL FOUR |
 | ch08_02 | 1 km / BETWEEN TWO TRANSMITTERS |
 | ch08_05 | 1,200 m / MEASURED TOTAL |
@@ -734,3 +734,87 @@ Everything above stays locked: 4K30, 8 samples, ACES Filmic, no GTAO, no people,
 
 ### 7.4 One-camera takes (centripetal Catmull-Rom, alpha 0.5, easeIO5 speed, per-key FOV)
 CO6, ch01_01, ch02 (street + orbit), ch05 (side → home → close), ch14 (close → side → wide), ch18 (low pass beside the car, approach then recede), ch22 (high → wide → street → rx → up), ch23 (stairs → top → corner, card shot stays on push), ch27 (road → cab → passenger → dash), ch31 (yard → puck → inside → oscillator). Rows split into pieces keep one unbroken take (seg). No take sits on a number-card shot, and every take stays inside one set. Pills hide while their anchor is off screen.
+
+## 8. v2.7 additions (25 Dec 2026): music, logo, subscribe, grass, roads, cars
+
+This section replaces any older line about cue times, the end tail, grass, roads or cars.
+
+### 8.1 Music, whole film
+
+Five original cues, already made. The voice pushes the music down 2:1 (30 ms down, 400 ms back). Acts change over 5 seconds.
+
+| Cue | From | To | What happens | Level |
+| --- | --- | --- | --- | --- |
+| M1 (A) | 0:00.00 | 0:26.00 | Cold open. Fades in over 0.6 s, full level in the gaps, ducks under each line; +2 dB swell at 25.10 under the title line | -22 LUFS open, about -28 to -32 under voice |
+| M1b (A) | 0:26.00 | 0:27.20 | Rings out under the closed logo capsule | fade to silence, 1.2 s |
+| logo (logo's own sound) | 0:26.00 | 0:32.00 | Latch at the opening, chord on the finished logo. No film music on top | -18.7 LUFS |
+| M2 (A) | 0:32.00 | 2:58.89 | Chapters 1 to 4. Picks up cue A exactly where the cold open left it, 2 s fade-in | -28 to -32 under voice |
+| M3 (B) | 2:58.89 | 9:12.75 | Chapters 5 to 12, act change with a +2.5 dB swell | -28 to -32 under voice |
+| M4 (C) | 9:12.75 | 17:06.51 | Chapters 13 to 21, act change with a +2.5 dB swell | -28 to -32 under voice |
+| M5 (D) | 17:06.51 | 22:52.16 | Chapters 22 to 28, act change with a +2.5 dB swell | -28 to -32 under voice |
+| M6 (E) | 22:52.16 | 25:57.44 | Chapters 29 to 32, act change with a +2.5 dB swell | -28 to -32 under voice |
+| M7 (E) | 25:57.44 | 26:04.44 | End tail. +2 dB lift, last note ends on the last frame | -22 LUFS |
+
+### 8.2 Logo
+
+- **Time:** 0:26.00 to 0:32.00, 6.0 s, between the cold open and chapter 1.
+- **Position and scale:** full screen and centred. The ring is about 1520 px wide, the name about 2030 px wide, on a 3840 x 2160 frame.
+- **In:** hard cut on the closed capsule while the cold open music rings out for 1.2 s. **Finished logo and chord:** 0:29.75. **Out:** hard cut to chapter 1.
+- It is your approved logo animation, unchanged.
+
+### 8.3 Subscribe button
+
+| | First | Second |
+| --- | --- | --- |
+| Time | 9:06.30 to 9:12.70 | 25:57.74 to 26:04.14 |
+| Where | End of chapter 12, right after the weak-signal payoff, 35% in | End hold, after your last line |
+
+- **Position and size:** bottom left, 1578 x 476 px at x 0, y 1568 on a 3840 x 2160 frame. Clear of the number cards (top left), the MATCH screen and the @shelloff3D handle.
+- **Motion:** slides in from the left, button click at 1.2 s, bell at 2.5 s, slides out from 5.75 s. 6.4 s in all.
+- **Sound:** real recorded click and small bell, quieter at the end of the film.
+- **Why not in the intro:** the first minute has the hook, the logo and the first problem. Asking before the film has shown anything tends to feel early, so the first ask follows the first big payoff.
+
+### 8.4 Grass: Drone film chosen over Maglev
+
+| | Maglev (in the film until now) | Drone "green pasture" (chosen) |
+| --- | --- | --- |
+| Near the camera | Scattered dark clumps on a flat ground picture | Even cover of 3D blades that thins out with distance |
+| Middle distance | Dark ripples, ground reads as a stretched picture | Soft natural colour changes, blades and ground share one colour |
+| Overhead shots | Visible repeating texture | No repeat, but clearly blotchy light and dark areas |
+| Light | Baked for a lower sun | Built for the same sky picture the GPS film uses |
+
+**Why:** the GPS film sees grass mostly from 1 to 10 m, in bright midday light. There the Drone grass blends into the ground, and the Maglev grass does not. The Drone film has 12 grounds. I took the green one, because the dry prairie from its opening looked like desert in the GPS scenes.
+
+**Exact setup** (Drone film numbers, copied from its own file):
+
+- Ground: forrest_ground_01, tiled at 2.4 m and 6.48 m in two rotated layers, base colours (0.112, 0.162, 0.046) and (0.165, 0.185, 0.066) linear, shine cut to 15%.
+- Blades: 10.5 cm tall, density 1.35, 10% left bare, lean 0.95, tips (0.225, 0.325, 0.085) and (0.36, 0.36, 0.13), roots darkened to 34%, slight wind.
+- Three rings around the camera: 0 to 8.5 m, 7.5 to 22 m, 19 to 46 m, at most 16,000, 20,000 and 24,000 clumps.
+- **One difference:** brightness x 0.62, because the GPS daylight is brighter. The GPS trees already use the same factor.
+- Trees and bushes stay minimal, as you asked on 22 Dec.
+
+**Where it is used:** the cold open country shot, and ch3 (park), ch4 (park), ch6 (power line), ch8 (power line), ch13 (park, ground station), ch16 (park), ch18 (highway), ch19 (power line), ch23 (park), ch24 (house), ch25 (house, highway, rail portal), ch26 (highway), ch27 (country road), ch28 (timing yard, country road, survey field), ch30 (survey field, harbour), ch31 (timing yard, grid yard).
+
+### 8.5 Roads
+
+One road surface for the whole film: Poly Haven asphalt_02 (CC0) at real size, darkened, with wheel tracks, patches, sealed cracks and grit along the edge. Lane paint is worn close up.
+
+- **City corner:** four lanes, double yellow line, ladder crosswalks, stop lines, concrete gutters.
+- **Glass tower street:** four lanes, kerbs, sidewalk pavers at real size (they were stretched into streaks).
+- **Highway:** four lanes, service road, curved exit ramp, steel guardrail with reflectors, gravel edges. The tunnel hill no longer covers two lanes.
+- **Country road:** two lanes, white edge lines, gravel edges that fade into the grass.
+- **House:** street with kerbs and a poured concrete drive.
+
+### 8.6 Cars
+
+The Drone film's own car kit, unchanged: sedan, SUV and van with real wheel arches, treaded tyres, glass with seats behind it, lamps and mirrors. No brands. Colours: navy, slate, silver, white, teal, graphite. Every car now drives along its lane on the right. The siren car is the navy sedan.
+
+The country road car also has a finished inside for the dashboard shots: soft dash, driver display, vents, mirror and a clear windscreen. The old inside was almost black.
+
+### 8.7 Shadows
+
+Outdoor sun shadows were being drawn at twice their size in the wrong place, so cars and posts seemed to float. Fixed in every outdoor scene except the city corner, which was always right.
+
+### 8.8 Render
+
+30 of 33 parts change. Only chapters 7, 9 and 14 are reused. The finished film stays untouched in its own folder.

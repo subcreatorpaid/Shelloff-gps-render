@@ -3,6 +3,7 @@
    rural (no signal), survey (base + rover), timing (cell tower, shelter, substation), house (Wi-Fi indoors), station (monitoring station). */
 import { THREE, V3, canvasTex, rnd, C, ctx, std, glow, RB, BX, CY, SP, flat, tube, sprite, prop, place, rr, newSet, cutM, clamp01, span, sm, lerp,
   PL, glowT, nlights, spot, point, steel, warmGrey, ringM, skyM, facade, liveTex, textPlane, haze, beam, plate, brushedM } from "./look.js";
+import * as RD from "./day_roads.js";
 import { asphaltTex, paveTex, mark, amberMark, dotMarker, fixTree, fixCars, makeMapPhone } from "./sets_city.js";
 import { tubeBetween } from "./sets_space.js";
 
@@ -133,24 +134,36 @@ export async function highway(name = "highway") {
   const S = newSet(name, { bg: 0x101a2c, fog: [0x1a2840, 60, 300], env: 0.3, exp: 2.0, far: 600 }); const G = S.g;
   const [mLamp, mSedan, mHatch, mSemi, mOak, mPhone] = await Promise.all(["streetlamp", "sedan", "hatch", "semi", "oak2", "phone"].map(ctx.load)); fixTree(mOak); fixCars(mHatch, mSemi);
   flat(800, 800, std(0xffffff, { map: grassTex(110), roughness: 0.95 }), 0, 0, 0, G);
-  const asp = std(0xffffff, { map: asphaltTex(30), roughness: 0.55, metalness: 0.15 });
+  let asp, road;
+  if (DAY) { S.noFar = true;   // the ground already reaches the hills; the old extra plane was asphalt and flickered through the grass (ch18 end)
+    const ln = [-5.5, -1.9, 1.9, 5.5]; RD.strip(G, 600, 24, RD.verge({ half: 8.5, out: 1.0 }), 0, 0.012, 0); RD.strip(G, 600, 8, RD.verge({ c: 13.25, half: 2.35, out: 0.9 }), 0, 0.012, 13.25);
+    RD.strip(G, 600, 17, RD.asphalt({ half: 8.5, lanes: ln }), 0, 0.022, 0); RD.strip(G, 600, 4.7, RD.asphalt({ c: 13.25, half: 2.35, lanes: [13.25 - 13.25] }), 0, 0.022, 13.25);
+    const c = Array.from({ length: 61 }, (_, i) => [20 + i, 5.5 + 7.2 * ease3(i / 60)]); RD.ribbon(G, c, 4, RD.asphalt({ half: 400, k: 3 }), 0.026);
+    const wh = RD.paint("white", 0.5), ye = RD.paint("yellow", 0.35), y = 0.034; RD.marks(G, wh, y, RD.dashes(-300, 300, 3, 9, (x, l) => [x, 0, l, 0.14]).flatMap(([x, , w, d]) => [[x, -3.65, w, d], [x, 3.65, w, d]]));
+    RD.marks(G, ye, y, [[0, -0.16, 600, 0.13], [0, 0.16, 600, 0.13]]); RD.marks(G, wh, y, [[0, -7.35, 600, 0.15], [-141, 7.35, 318, 0.15], [192, 7.35, 216, 0.15], [-120, 11.15, 360, 0.12], [190, 11.15, 220, 0.12], [0, 15.35, 600, 0.12]]);
+    RD.guardrail(G, -300, 18, 9.25); RD.guardrail(G, 86, 300, 9.25);
+    road = (x0, x1, z0, z1) => RD.strip(G, x1 - x0, z1 - z0, RD.asphalt({ c: (z0 + z1) / 2, half: (z1 - z0) / 2, k: 1 }), (x0 + x1) / 2, 0.02, (z0 + z1) / 2); }
+  else {
+  asp = std(0xffffff, { map: asphaltTex(30), roughness: 0.55, metalness: 0.15 });
   // main road: 4 lanes (z -7..7); service lane z 11..15 separated by a grass strip and a barrier; exit ramp off to the service lane at x 40
-  const road = (x0, x1, z0, z1) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), asp); m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, 0.02, (z0 + z1) / 2); G.add(m); return m; };
+  road = (x0, x1, z0, z1) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), asp); m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, 0.02, (z0 + z1) / 2); G.add(m); return m; };
   road(-300, 300, -7.5, 7.5); road(-300, 300, 11, 15.5);
   { const pts = []; for (let k = 0; k <= 20; k++) { const t = k / 20; pts.push(V3(20 + t * 60, 0.025, 7.5 + 5.6 * ease3(t))); } const sh = new THREE.Shape(); }
   for (let k = 0; k < 30; k++) { const t = k / 30, t1 = (k + 1) / 30; const x = 20 + t * 60, z = 5.5 + 7.2 * ease3(t), x1 = 20 + t1 * 60, z1 = 5.5 + 7.2 * ease3(t1); const m = new THREE.Mesh(new THREE.PlaneGeometry(Math.hypot(x1 - x, z1 - z) + 0.3, 4), asp); m.rotation.x = -Math.PI / 2; m.rotation.z = -Math.atan2(z1 - z, x1 - x); m.position.set((x + x1) / 2, 0.03, (z + z1) / 2); G.add(m); }
   for (let x = -300; x < 300; x += 9) { BX(4, 0.01, 0.15, mark, x, 0.03, -3.75, G); BX(4, 0.01, 0.15, mark, x, 0.03, 3.75, G); }
   BX(600, 0.01, 0.15, amberMark, 0, 0.03, 0, G); BX(600, 0.01, 0.18, mark, 0, 0.03, -7.2, G); BX(600, 0.01, 0.18, mark, 0, 0.03, 7.2, G); BX(600, 0.01, 0.15, mark, 0, 0.03, 13.25, G);
   for (let x = -300; x < 300; x += 4) if (x < 18 || x > 84) CY(0.08, 0.75, steel(0x7a8088), x, 0.38, 9.3, G, 6); BX(600, 0.3, 0.08, steel(0x8a9098), 0, 0.65, 9.3, G);
+  }
   // gantry sign over the exit
   { const gm = steel(0x6a7078); for (const z of [-8.5, 9]) CY(0.25, 7.5, gm, 10, 3.75, z, G, 12); BX(0.5, 0.6, 18, gm, 10, 7.2, 0.25, G);
     const sgT = canvasTex(1024, 400, (g, w, h) => { g.fillStyle = "#1f4a3a"; g.fillRect(0, 0, w, h); g.strokeStyle = "#c8d0d6"; g.lineWidth = 8; g.strokeRect(14, 14, w - 28, h - 28); g.fillStyle = "#dde3e8"; g.font = "800 110px Inter"; g.fillText("EXIT 12", 60, 160); g.font = "700 70px Inter"; g.fillText("Service Rd  →", 60, 290); });
     const sg = PL(7, 2.7, std(0xffffff, { map: sgT, roughness: 0.6, emissive: 0xffffff, emissiveMap: sgT, emissiveIntensity: 0.15 }), 10.26, 5.8, 4.5, G); sg.rotation.y = -Math.PI / 2; }
   const lamps = []; for (let x = -200; x < 200; x += 36) { const lp = prop(mLamp, 9, x, -9, Math.PI / 2, G, 0, "y"); const b = new THREE.Box3().setFromObject(lp); const s = sprite(0xffb060, 1.6, 0.7, true); s.position.set(b.getCenter(V3()).x, b.max.y - 0.3, -6.5); G.add(s); lamps.push(point(G, 0xffa050, 50, [b.getCenter(V3()).x, b.max.y - 0.6, -6.5], 22)); }
   for (let i = 0; i < 40; i++) { const x = (rnd(i * 3) - 0.5) * 400, z = rnd(i) < 0.5 ? -16 - 60 * rnd(i * 7) : 22 + 60 * rnd(i * 7); oak(mOak, 8 + 4 * rnd(i), x, z, rnd(i) * 6, G, 0, "y"); }
-  prop(mSemi, 15, -40, -5.6, Math.PI / 2, G); prop(mHatch, 3.9, -80, -2, Math.PI / 2, G); prop(mSedan, 4.7, 30, 2, -Math.PI / 2, G); prop(mHatch, 3.9, 60, 13.2, -Math.PI / 2, G);
+  if (DAY) for (const [t, x, z, c] of [["van", -40, -5.5, "white"], ["sedan", 30, 1.9, "silver"], ["suv", 60, 13.25, "teal"], ["sedan", 74, -1.9, "slate"], ["suv", 104, 5.5, "white"], ["suv", 128, -5.5, "graphite"]]) RD.car(G, t, x, z, z > 0 ? "E" : "W", { color: RD.PAINT[c], y: 0.022, q: 0.8 });
+  else { prop(mSemi, 15, -40, -5.6, Math.PI / 2, G); prop(mHatch, 3.9, -80, -2, Math.PI / 2, G); prop(mSedan, 4.7, 30, 2, -Math.PI / 2, G); prop(mHatch, 3.9, 60, 13.2, -Math.PI / 2, G); }
   // the hero car (in the right lane), with a light bar for the siren shots
-  const car = prop(mSedan, 4.7, -6, 5.6, -Math.PI / 2, G); const bar = new THREE.Group(); G.add(bar); RB(1.2, 0.14, 0.35, std(0x20242a), 0, 0, 0, bar, 0.04); SP(0.12, glowT(0xff4030, 1.4), -0.35, 0.08, 0, bar, 10); SP(0.12, glowT(0x3080ff, 1.4), 0.35, 0.08, 0, bar, 10);
+  const car = DAY ? RD.car(G, "sedan", -6, 5.5, "E", { color: RD.PAINT.navy, y: 0.022, q: 1 }) : prop(mSedan, 4.7, -6, 5.6, -Math.PI / 2, G); const bar = new THREE.Group(); G.add(bar); RB(1.2, 0.14, 0.35, std(0x20242a), 0, 0, 0, bar, 0.04); SP(0.12, glowT(0xff4030, 1.4), -0.35, 0.08, 0, bar, 10); SP(0.12, glowT(0x3080ff, 1.4), 0.35, 0.08, 0, bar, 10);
   { const b = new THREE.Box3().setFromObject(car); bar.position.set(b.getCenter(V3()).x, b.max.y + 0.08, b.getCenter(V3()).z); bar.visible = false; }
   const waves = []; for (let k = 0; k < 7; k++) { const r = new THREE.Mesh(new THREE.TorusGeometry(1, 0.025, 6, 96), ringM(0.6, C.orange)); r.rotation.x = Math.PI / 2; G.add(r); r.visible = false; waves.push(r); }
   const siren = (on, t = 0) => { bar.visible = on; waves.forEach((r, k) => { r.visible = on; const age = k * 0.9 + (t % 0.9); const src = bar.position.clone().add(V3(-age * 2.2, 0, 0)); r.position.set(src.x, 1.7, src.z); r.scale.setScalar(0.6 + age * 0.75); r.material.opacity = 0.32 * (1 - k / 7); }); };
@@ -158,7 +171,7 @@ export async function highway(name = "highway") {
   // v2.2 rail corridor north of the road (z -22..-18) running into a tunnel portal cut into an embankment at x 70
   if (DAY) { DR.premiumTrack(G, { xa: -170, xb: 116, z0: -20 }); DR.premiumPortal(G, { x0: 69.5, z0: -20 });
     // the embankment: a lumpy natural hill (noise-displaced), grass on top via the countryside pass
-    const geo = new THREE.SphereGeometry(1, 96, 40, 0, Math.PI * 2, 0, Math.PI / 2); const P = geo.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); const n = 1 + 0.09 * Math.sin(x * 7.1 + z * 3.3) + 0.06 * Math.sin(z * 11.7 - x * 4.1) + 0.04 * Math.sin((x + z) * 19.3); P.setXYZ(i, x * n, y * (0.92 + 0.16 * Math.sin(x * 5.3 + 1.7) * Math.cos(z * 4.1)), z * n); }
+    const geo = new THREE.SphereGeometry(1, 96, 40, 0, Math.PI * 2, 0, Math.PI / 2); const P = geo.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); const n = 1 + 0.09 * Math.sin(x * 7.1 + z * 3.3) + 0.06 * Math.sin(z * 11.7 - x * 4.1) + 0.04 * Math.sin((x + z) * 19.3); P.setXYZ(i, z > -0.12 ? Math.max(x * n, -0.915) : x * n, y * (0.92 + 0.16 * Math.sin(x * 5.3 + 1.7) * Math.cos(z * 4.1)), z * n * (z > 0 ? 0.31 : 1)); }   // v2.7: steeper on the road side, it used to bury two lanes
     geo.computeVertexNormals(); const hill = new THREE.Mesh(geo, std(0xffffff, { map: grassTex(30), roughness: 0.95 })); hill.scale.set(36, 14, 34); hill.position.set(104, -0.5, -22); hill.receiveShadow = true; G.add(hill);
     hill.userData.cutBore = true; }   // the countryside pass cuts the bore out of the hill (see day_veg photoGrass)
   else { const sl = std(0x4a4038, { roughness: 0.9 }), rl = steel(0x9aa0a8, { roughness: 0.35 }), con = warmGrey(0x7a766e);
@@ -193,16 +206,18 @@ export async function rural(name = "rural") {
   const geo = new THREE.PlaneGeometry(1200, 1200, 120, 120); geo.rotateX(-Math.PI / 2); const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i); const d = Math.abs(z); const hgt = d < 12 ? 0 : (Math.sin(x * 0.012) * 8 + Math.sin(z * 0.017 + 1) * 10 + Math.sin(x * 0.03 + z * 0.02) * 3) * clamp01((d - 12) / 60); pos.setY(i, hgt); }
   geo.computeVertexNormals(); const gm = new THREE.Mesh(geo, std(0xffffff, { map: grassTex(140, "#2a2e1e"), roughness: 0.95 })); G.add(gm);
-  { const m = new THREE.Mesh(new THREE.PlaneGeometry(1200, 7), std(0xffffff, { map: asphaltTex(120), roughness: 0.6 })); m.rotation.x = -Math.PI / 2; m.position.y = 0.05; G.add(m); }
-  for (let x = -600; x < 600; x += 10) BX(4, 0.01, 0.14, amberMark, x, 0.06, 0, G);
+  if (DAY) { RD.strip(G, 1200, 12, RD.verge({ half: 3.5, out: 1.15 }), 0, 0.035, 0); RD.strip(G, 1200, 7, RD.asphalt({ half: 3.5, lanes: [-1.8, 1.8] }), 0, 0.05, 0);
+    RD.marks(G, RD.paint("yellow", 0.5), 0.056, RD.dashes(-600, 600, 3, 9, (x, l) => [x, 0, l, 0.12])); RD.marks(G, RD.paint("white", 0.7), 0.056, [[0, -3.2, 1200, 0.11], [0, 3.2, 1200, 0.11]]); }
+  else { { const m = new THREE.Mesh(new THREE.PlaneGeometry(1200, 7), std(0xffffff, { map: asphaltTex(120), roughness: 0.6 })); m.rotation.x = -Math.PI / 2; m.position.y = 0.05; G.add(m); }
+    for (let x = -600; x < 600; x += 10) BX(4, 0.01, 0.14, amberMark, x, 0.06, 0, G); }
   for (let x = -400; x < 400; x += 6) for (const z of [-6, 6]) CY(0.06, 1.2, std(0x4a3e32), x, 0.6, z, G, 6);
   for (const z of [-6, 6]) for (const y of [0.6, 1.0]) BX(800, 0.02, 0.02, steel(0x7a8088), 0, y, z, G);
   for (let i = 0; i < 26; i++) { const x = (rnd(i * 3) - 0.5) * 500, z = (rnd(i) < 0.5 ? -1 : 1) * (20 + 140 * rnd(i * 7)); oak(mOak, 9 + 5 * rnd(i), x, z, rnd(i) * 6, G, 0, "y"); }
   { const fh = new THREE.Group(); fh.position.set(120, 0, -90); G.add(fh); BX(10, 5, 8, warmGrey(0x5a524a), 0, 2.5, 0, fh); const r = new THREE.Mesh(new THREE.ConeGeometry(7.5, 3.5, 4), std(0x3a2a24)); r.rotation.y = Math.PI / 4; r.position.y = 6.7; fh.add(r); PL(1.4, 1.2, glowT(0xffb070, 0.9), -2, 2.6, 4.02, fh); PL(1.4, 1.2, glowT(0xffb070, 0.9), 2, 2.6, 4.02, fh); point(fh, 0xffa050, 20, [0, 3, 6], 18); }
-  const car = prop(mHatch, 3.9, 0, 1.9, DAY ? 0 : -Math.PI / 2, G, 0.05);   // v2: long axis along the road (the old pose sat across the lane) point(G, 0xffd8a0, 10, [-3, 0.7, 1.9], 12); const hl = new THREE.Mesh(new THREE.ConeGeometry(2.2, 12, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe0b0, transparent: true, opacity: 0.025, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); hl.rotation.z = -Math.PI / 2; hl.position.set(-8, 0.8, 1.9); G.add(hl);
+  const car = DAY ? RD.car(G, "suv", 0, 1.8, "E", { color: RD.PAINT.slate, y: 0.05, q: 1, dust: 0.2 }) : prop(mHatch, 3.9, 0, 1.9, -Math.PI / 2, G, 0.05);   // v2: long axis along the road (the old pose sat across the lane) point(G, 0xffd8a0, 10, [-3, 0.7, 1.9], 12); const hl = new THREE.Mesh(new THREE.ConeGeometry(2.2, 12, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe0b0, transparent: true, opacity: 0.025, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); hl.rotation.z = -Math.PI / 2; hl.position.set(-8, 0.8, 1.9); G.add(hl);
   const phone = makeMapPhone(mPhone, G, 0.16); const cb = new THREE.Box3(); car.updateWorldMatrix(true, true); car.traverse((o) => { if (o.isMesh && o.visible) { o.geometry.computeBoundingBox(); cb.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } });
   if (DAY) {   // v2: the phone sits in a dashboard mount behind the windscreen, screen toward the driver
-    const fx = cb.max.x - (cb.max.x - cb.min.x) * 0.36, dy = cb.min.y + (cb.max.y - cb.min.y) * 0.62, zc = (cb.min.z + cb.max.z) / 2;
+    RD.cabin(car); const fx = car.position.x + 0.60, dy = car.position.y + 1.155, zc = car.position.z;   // v2.7: on the new car's dash
     phone.g.position.set(fx, dy + 0.14, zc - 0.12); phone.g.rotation.set(0, -Math.PI / 2, 0); phone.g.rotateX(-0.22);
     const blk = std(0x1c2026, { roughness: 0.55, metalness: 0.2 }); CY(0.012, 0.09, blk, fx + 0.03, dy + 0.035, zc - 0.12, G, 10); RB(0.012, 0.05, 0.05, blk, fx + 0.03, dy + 0.06, zc - 0.12, G, 0.004);
     point(G, 0xcfe0ff, 6, [fx - 0.6, dy + 0.4, zc], 3); point(G, 0xcfe0ff, 3, [fx - 1.2, dy + 0.5, zc + 0.3], 3); }   // soft interior bounce
@@ -215,7 +230,7 @@ export async function rural(name = "rural") {
   nlights(G, { sky: 0x5f7ab0, ground: 0x2a2e20, hemi: 0.85, sun: 0.45, sunPos: [-120, 60, -60], ext: 60, amb: 0.1 });
   { const sky = new THREE.Mesh(new THREE.SphereGeometry(800, 48, 24), new THREE.MeshBasicMaterial({ map: canvasTex(64, 512, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#08112a"); gr.addColorStop(0.42, "#1a3058"); gr.addColorStop(0.5, "#40608e"); gr.addColorStop(0.56, "#18243c"); gr.addColorStop(1, "#0c1220"); g.fillStyle = gr; g.fillRect(0, 0, w, h); }), side: THREE.BackSide, fog: false })); G.add(sky); }
   const cams = { wide: { p: V3(-40, 9, 30), l: V3(10, 2, 0), fov: 46 }, road: { p: V3(-60, 2.2, -2.5), l: V3(40, 1.5, 1), fov: 44 }, car: { p: V3(4, 2.6, 7), l: V3(0, 1.1, 1.6), fov: 42 }, phone: null, sky: { p: V3(6, 2, 8), l: V3(0, 60, -20), fov: 60 }, high: { p: V3(-30, 50, 60), l: V3(0, 0, 0), fov: 46 } };
-  if (DAY) { const pp = phone.g.position, zc = (cb.min.z + cb.max.z) / 2;   // v2 cams: dash, passenger, open road + sky (no towers), high aerial
+  if (DAY) { const pp = phone.g.position, zc = car.position.z;   // v2 cams: dash, passenger, open road + sky (no towers), high aerial
     cams.dash = { p: pp.clone().add(V3(-0.4, 0.05, 0.02)), l: pp.clone().add(V3(0.5, -0.02, 0)), fov: 36, fixed: true };   // tighter: keeps the model's paint-coloured rear-view mirror out of frame
     cams.pass = { p: V3(pp.x - 0.5, pp.y + 0.05, zc + 0.36), l: pp.clone().add(V3(0.1, 0, -0.05)), fov: 50, fixed: true };
     cams.roadsky = { p: V3(-14, 0.7, -2.2), l: V3(-60, 13, 0), fov: 56 }; cams.high2 = { p: V3(-26, 22, 24), l: V3(0, 1, zc), fov: 40 };
@@ -335,7 +350,8 @@ export async function house(name = "house") {
   const S = newSet(name, { bg: 0x101a2c, fog: [0x1a2840, 50, 260], env: 0.3, exp: 2.0, far: 600 }); const G = S.g;
   const [mOak, mHatch, mLamp, mDesk, mChair, mPlant, mPhone] = await Promise.all(["oak2", "hatch", "streetlamp", "desk", "officechair", "plant", "phone"].map(ctx.load)); fixTree(mOak); fixCars(mHatch, null);
   flat(600, 600, std(0xffffff, { map: grassTex(90), roughness: 0.95 }), 0, 0, 0, G);
-  const asp = std(0xffffff, { map: asphaltTex(30), roughness: 0.55 }); { const m = new THREE.Mesh(new THREE.PlaneGeometry(400, 9), asp); m.rotation.x = -Math.PI / 2; m.position.set(0, 0.02, 16); G.add(m); }
+  if (DAY) { S.noFar = true; RD.strip(G, 400, 9, RD.asphalt({ c: 16, half: 4.5, lanes: [-2, 2] }), 0, 0.02, 16); const cc = DS.pbr("concrete_floor_02", 1.8, { color: 0xb0aea6 }); for (const z of [11.35, 20.65]) DS.wbox(400, 0.13, 0.3, cc, 0, 0.065, z, G); RD.marks(G, RD.paint("yellow", 0.5), 0.03, RD.dashes(-200, 200, 3, 9, (x, l) => [x, 16, l, 0.11])); }
+  else { const asp = std(0xffffff, { map: asphaltTex(30), roughness: 0.55 }); { const m = new THREE.Mesh(new THREE.PlaneGeometry(400, 9), asp); m.rotation.x = -Math.PI / 2; m.position.set(0, 0.02, 16); G.add(m); } }
   const siding = DAY ? phTex("wood_planks_grey", 3) : canvasTex(512, 512, (g, w, h) => { g.fillStyle = "#4c5960"; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 16) { g.fillStyle = "#3e4a52"; g.fillRect(0, y, w, 3); } }); if (!DAY) siding.repeat.set(4, 2);
   const shingle = DAY ? phTex("grey_roof_tiles", 3) : canvasTex(512, 512, (g, w, h) => { g.fillStyle = "#2c2a2a"; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 20) for (let x = (y / 20) % 2 ? 0 : 16; x < w; x += 32) { g.fillStyle = `rgb(${38 + 14 * rnd(x + y)},${36 + 12 * rnd(x * 3 + y)},${36 + 10 * rnd(x + y * 7)})`; g.fillRect(x + 1, y + 1, 30, 18); } }); if (!DAY) shingle.repeat.set(5, 3);
   const wm = std(0xffffff, { map: siding, roughness: 0.85 }), trim = warmGrey(0x8a857e);
@@ -357,7 +373,8 @@ export async function house(name = "house") {
   BX(1, 2.4, 1, std(0x5a3a30, { roughness: 0.8 }), 3.5, 2.6, -1.5, roof);
   // garage + driveway + car
   BX(6, 4, 7, wm, 10, 2, 0.5, G); BX(6.4, 0.3, 7.4, rm, 10, 4.1, 0.5, G); BX(4.6, 3, 0.1, std(0x5a5650, { roughness: 0.6 }), 10, 1.5, 4.05, G);
-  { const m = new THREE.Mesh(new THREE.PlaneGeometry(5, 8), std(0x4a4640, { roughness: 0.8 })); m.rotation.x = -Math.PI / 2; m.position.set(10, 0.03, 8); G.add(m); } prop(mHatch, 3.9, 10, 8.5, 0, G);
+  if (DAY) { const cc = DS.pbr("concrete_floor_02", 2.4, { color: 0xb4b2aa }); for (let k = 0; k < 3; k++) DS.wbox(5, 0.1, 2.44, cc, 10, 0.03, 5.25 + k * 2.47, G); RD.car(G, "sedan", 10, 7.0, "N", { color: RD.PAINT.teal, y: 0.08, q: 1 }); }   // poured slabs with joints
+  else { { const m = new THREE.Mesh(new THREE.PlaneGeometry(5, 8), std(0x4a4640, { roughness: 0.8 })); m.rotation.x = -Math.PI / 2; m.position.set(10, 0.03, 8); G.add(m); } prop(mHatch, 3.9, 10, 8.5, 0, G); }
   // inside: a table with the router, a desk, a plant; the phone on the table
   const inside = new THREE.Group(); H.add(inside); BX(2, 0.08, 1, std(0x5a4030), -2, 0.9, -1, inside); for (const [x, z] of [[-2.9, -1.4], [-1.1, -1.4], [-2.9, -0.6], [-1.1, -0.6]]) CY(0.04, 0.85, std(0x3a2a20), x, 0.47, z, inside, 6);
   const router = new THREE.Group(); router.position.set(-2.5, 0.94, -1.1); inside.add(router); RB(0.4, 0.07, 0.25, std(0x1e2228, { roughness: 0.4 }), 0, 0.035, 0, router, 0.02); for (const x of [-0.15, 0.15]) { const a = CY(0.012, 0.25, std(0x1e2228), x, 0.18, -0.1, router, 6); a.rotation.z = x * 2; } for (let i = 0; i < 4; i++) SP(0.008, glowT(0x40e0b0, 1.5), -0.1 + i * 0.06, 0.06, 0.126, router, 6);
