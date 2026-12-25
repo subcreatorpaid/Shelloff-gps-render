@@ -93,8 +93,12 @@ function earth(G, mEarth, emissive = 0.35) {
 /* PREMIUM EARTH (21 Dec, daylight build): day map, night lights only on the night side, glossy oceans, a real cloud layer with soft shadows-feel, a fresnel atmosphere that glows on the sun side */
 export const SUN_DIR = new THREE.Vector3(120, 40, 90).normalize();
 const TXC = {};   // texture cache: the 8K Earth maps load once, shared by orbit and satclose
+/* v2.9: the model's globe has 2,357 points, too few near the poles, which bent the clouds into zigzags. Same size, same map layout (pole on local z), 384 x 192 */
+let GLOBE; const fineGlobe = () => (GLOBE ??= (() => { const g = new THREE.SphereGeometry(636, 384, 192), P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv; const nx = 384, ny = 192;
+  for (let j = 0, k = 0; j <= ny; j++) for (let i = 0; i <= nx; i++, k++) { const la = Math.PI * (0.5 - j / ny), lo = (i / nx - 0.5) * 2 * Math.PI, x = Math.cos(la) * Math.cos(lo), y = Math.cos(la) * Math.sin(lo), z = Math.sin(la); P.setXYZ(k, x * 636, y * 636, z * 636); N.setXYZ(k, x, y, z); U.setXY(k, i / nx + (j === 0 || j === ny ? 0.5 / nx : 0), 0.5 + la / Math.PI); }
+  g.computeBoundingSphere(); g.computeBoundingBox(); return g; })());
 function premiumEarth(G, mEarth) {
-  const E = mEarth.scene.clone(true); G.add(E); const TLd = new THREE.TextureLoader(); const tx = (f, srgb) => { if (TXC[f]) return TXC[f]; const t = TXC[f] = TLd.load(f); t.flipY = false; t.anisotropy = 16; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const E = mEarth.scene.clone(true); G.add(E); E.traverse((o) => { if (o.isMesh) o.geometry = fineGlobe(); }); const TLd = new THREE.TextureLoader(); const tx = (f, srgb) => { if (TXC[f]) return TXC[f]; const t = TXC[f] = TLd.load(f); t.flipY = false; t.anisotropy = 16; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
   const day = tx("models/earth/textures/Material.001_baseColor.png", true), night = tx("models/earth/textures/Material.001_emissive.png", true), rough = tx("ph/earth_rough.jpg"), cloud = tx("models/earth/textures/Material.003_baseColor.png");
   const sunU = { value: SUN_DIR.clone() };
   E.traverse((o) => { if (!o.isMesh) return; const nm = o.name + (o.parent && o.parent.name);
