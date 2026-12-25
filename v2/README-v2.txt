@@ -36,3 +36,9 @@ setScene runs S.late after the camera moves). Old v2.4 vegetation can be shown w
 
 v2.7 (25 Dec): cold open voice (voice/ch00-VO.wav), Drone film grass, new roads (day_roads.js) and cars (ch/vehicles_kit.js), outdoor shadow fix (day.js).
 Apply with apply_v2.ps1, then render_v27.ps1 (30 parts), then join_gps.py with GPS_FILM set to the v2.7 folder.
+
+v2.8 (25 Dec): scenes rebuilt to the car film's standard. New day_build.js (buildings), detail_sets.js (house, station, circuit board, satellite,
+town under the atmosphere, park, phone tables, control room), ch/houses_kit.js, 7 Poly Haven CC0 textures in proj/ph, AgX film tone, contact shadows.
+Tone changed everywhere, so ALL 33 parts render again: apply_v2.ps1, render_v28.ps1, then join_gps.py with GPS_FILM=...\v2.8.
+Before rendering: every proj\timing\chNN.json "dur" must equal its audio\chNN.wav length + 0.6 s (the laptop holds its own aligned timings for
+ch23, 24, 29-32; apply_v2 does not carry timing files except ch00). Test ch18, ch22 and ch04 at 4K for speed and graphics memory (4 GB card) first.
