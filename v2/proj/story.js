@@ -19,7 +19,7 @@ const RESET = {
   control: (h) => h.paintWall(-1), satclose: (h) => h.setOpen(false), atmos: () => {}, station: () => {} };
 export const H = {};
 // brightness pass (target frame average ~30-40 on the preview stills)
-const DAYOPT = { timing: { fog: 4.5 }, canyon: { fog: 1.7 }, park: { fog: 1.25 }, line: { fog: 2.4 }, highway: { fog: 2.4 }, rural: { fog: 2.6 }, survey: { fog: 2.6 }, station: { fog: 2.4 }, house: { fog: 3 } };   // v2.9 (Hammad, 25 Dec): haze on the far parts of every outdoor place
+const DAYOPT = { timing: { fog: 4.5 }, canyon: { fog: 1.7 }, park: { fog: 1.05 }, line: { fog: 2.4 }, highway: { fog: 2.4 }, rural: { fog: 2.6 }, survey: { fog: 2.6 }, station: { fog: 2.4 }, house: { fog: 3 } };   // v2.9 (Hammad, 25 Dec): haze on the far parts of every outdoor place
 const EXPK = { street: 1.3, park: 1.25, line: 1.2, highway: 1.25, rural: 1.3, survey: 1.3, timing: 1.25, house: 1.2, station: 1.2, canyon: 1.15, orbit: 1.1, atmos: 1.15, control: 1.4, die: 1.1 };
 export function make(T) {
   return async function build() {
