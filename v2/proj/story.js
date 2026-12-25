@@ -56,10 +56,12 @@ export function make(T) {
           const rr = Math.max(da.length(), db.length()) / Math.max(1e-6, Math.min(da.length(), db.length()));
           if (yaw < 0.436 && rr < 1.5) { if (s.mv === "push" && q.mv === "push") s.mv = "orbit";
             s.a.p.sub(s.a.l).applyAxisAngle(V3(0, 1, 0), (i % 2 ? 1 : -1) * 0.61).add(s.a.l); } } }
+      if (!s.camx && GROUND.has(s.set) && s.a.p.y >= 1.2) s.mo.floor = 0.9;   // v2.7: a zoom-lens or orbit move may never dip under the street
       prev = s.mv; }); }
     run(shots, {});
   };
 }
+const GROUND = new Set(["street", "park", "highway", "canyon", "survey", "line", "rural", "house", "timing", "station"]);
 function mk([set, camKey, st, x = {}], t, t1, rep) {
   const h = H[set]; const c = typeof camKey === "string" ? h.cams[camKey] : camKey(h);
   if (!c) throw new Error(`no cam ${set}.${camKey}`);

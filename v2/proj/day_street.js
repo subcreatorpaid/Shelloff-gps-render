@@ -137,7 +137,7 @@ export async function dayStreet(name = "dayStreet") {
   place(seat, -20, -9.4, 0, 1, G); place(plant, -24, -9.6, 0, 1, G); place(plant, 22, 9.6, 0, 1, G); place(manh, -4, -2, 0, 1, G, 0.01); place(manh, 18, 3, 0, 1, G, 0.01);
   for (const x of [-38, -22, 20, 38, 56]) for (const s of [-1, 1]) if (!(x === -22 && s < 0)) place(rnd(x * s) < 0.5 ? treeA : treeB, x + 2 * rnd(x), s * 9.4, rnd(x + s) * 6, 0.55, G);
   RD.car(G, "sedan", -26, 1.9, "E", { color: RD.PAINT.navy, q: 1 }); RD.car(G, "suv", 20, -5.2, "W", { color: RD.PAINT.silver, q: 1 }); RD.car(G, "sedan", 34, -1.9, "W", { color: RD.PAINT.teal }); RD.car(G, "suv", -2.9, 30, "S", { color: RD.PAINT.graphite });
-  RD.car(G, "van", 46, 5.2, "E", { color: RD.PAINT.white }); RD.car(G, "sedan", -62, 5.2, "E", { color: RD.PAINT.silver });
+  RD.car(G, "van", 46, 5.2, "E", { color: RD.PAINT.white }); RD.car(G, "sedan", -84, 5.2, "E", { color: RD.PAINT.silver });
   // subway entrance on the NW sidewalk: a stair well with steel railings and a sign pylon
   const SX = -26, SZ = -10.2;
   { const st = new THREE.Group(); st.position.set(SX, 0, SZ); G.add(st); const conc = pbr("granite_tile", 1.0);

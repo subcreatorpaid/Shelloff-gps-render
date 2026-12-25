@@ -298,7 +298,7 @@ CH[21] = { S: [
 /* 22  Back at the subway stairs: blocked and bounced signals */
 CH[22] = { S: [
   ["street", "stairs", st({ hide: 1 })],
-  ["street", "stairs", st({ hide: 1 }), { l: [0, 6, 0], f: 6 }],
+  ["street", "stairs", st({ hide: 1 }), { cam: { move: "take", keys: ["stairs", (h) => ({ p: V3(h.SX + 0.6, 0.2, h.SZ), l: V3(h.SX - 7, 4.6, h.SZ), fov: 58 })] } }],   // v2.7: climbs out of the stairs; the old repeat swung the camera into the wall
   [["canyon", "street", cn({ block: 1 })], ["canyon", "up", cn({ block: 1, bounce: 1 })]],
   [["canyon", "high", cn({ dir: 1, bounce: 1 }), { cam: { move: "take", keys: ["high", "wide"] } }], ["canyon", "wide", cn({ dir: 1, bounce: 1 }), { cam: { move: "take", keys: ["wide", "street"] } }]],
   ["canyon", "rx", cn({ dir: 1, bounce: 1 }), { lab: [["Longer path", (h) => h.RX.clone().add(V3(-0.6, 3, -2)), -60, -60]], cam: { move: "take", keys: ["street", "rx"] } }],
@@ -422,7 +422,7 @@ CH[32] = { S: [
   [["orbit", "home", ob({ links: 1, pulse: 1 })], ["board", "gnss", bd("gnss", 1)]],
   [["street", "phone", st({ map: { head: -1.2, route: [DOT0, [-8, 2], [3, 2], [3, 30]] } })], ["street", "aerial", st({ acc: 2.5 })]],
   ["street", "sky", st({})],
-  ["street", "street", st({})],
+  ["street", "street", st({}), { cam: { move: "push", travel: 0.2 } }],
 ] };
 /* 0  Cold open (v2.1), re-timed v2.6: 6 shots, 26.0 s, voice slot pending (slate in the cold open script), no labels or cards. Music cue A under it. CO5 = open country with the new grass. */
 CH[0] = { S: [
